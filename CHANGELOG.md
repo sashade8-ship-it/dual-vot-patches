@@ -1,3 +1,13 @@
+## 2.5.0-dev.5-dualvot.8.5.4 (2026-11-29)
+
+### Automated Morphe update
+
+* Update the pre-release base to [Morphe Patches 2.5.0-dev.5](
+  https://github.com/MorpheApp/morphe-patches/releases/tag/v2.5.0-dev.5).
+* Preserve Google/other and Yandex voice-over translation, mutual exclusion,
+  volume controls, and automatic reset when the video changes.
+* Build and structural Dual VoT checks passed before publication.
+
 ## 2.5.0-dev.3-dualvot.8.5.4 (2026-11-28)
 
 ### Automated Morphe update
@@ -474,6 +484,46 @@
 * Add 1% adjustment buttons and 5% slider steps to the built-in volume
   controls, plus matching speech-rate controls.
 * Base the integration on Morphe Patches 1.36.0.
+
+## [2.5.0-dev.5](https://github.com/MorpheApp/morphe-patches/compare/v2.5.0-dev.4...v2.5.0-dev.5) (2026-11-29)
+
+### ✨ New Features
+
+* **YouTube - Ghost mode:** Don't save searches to the search history while Ghost mode is on ([#5553](https://github.com/MorpheApp/morphe-patches/issues/5553)) ([fb1f896](https://github.com/MorpheApp/morphe-patches/commit/fb1f896148d483a3c28c8a02b3f9f0f45398f088))
+
+### 🐛 Bug Fixes
+
+* **Reddit - Hide media viewer components:** Restore status bar toggling on HyperOS ([#5548](https://github.com/MorpheApp/morphe-patches/issues/5548)) ([d57d6a5](https://github.com/MorpheApp/morphe-patches/commit/d57d6a56adb60799ed02ea2d40c7808f28820a18))
+* **YouTube - Ghost mode:** Hide "Play in Ghost mode" from the video player menu ([#5552](https://github.com/MorpheApp/morphe-patches/issues/5552)) ([c670277](https://github.com/MorpheApp/morphe-patches/commit/c6702772f4339ccdcd7fc0c1662192ef15014452))
+* **YouTube - Ghost mode:** Save button opens the account switcher instead of saving the video ([37fc7db](https://github.com/MorpheApp/morphe-patches/commit/37fc7dbb0460a521f47ab8a391c746e7ab7606db))
+* **YouTube - Ghost mode:** Toolbar button moves away on the You tab and does not come back after search results ([#5554](https://github.com/MorpheApp/morphe-patches/issues/5554)) ([11edf03](https://github.com/MorpheApp/morphe-patches/commit/11edf03e98fbab9b743f4046a4c43fafb1ce89fa))
+* **YouTube - Seekbar:** Improve the smooth seekbar code ([2b27056](https://github.com/MorpheApp/morphe-patches/commit/2b2705641f54f65ba85c0ac9a26eab194a82bf2a))
+* **YouTube - Series tracking:** App crashes on playback when the media session hooks run after Restore original titles ([0099557](https://github.com/MorpheApp/morphe-patches/commit/0099557946250e493f023b22efb944c74a5728f9))
+* **YouTube - Theme:** Generalize the removal of the fade at the end of the collapsed description by hiding its element instead of matching its gradient colors ([7b40b99](https://github.com/MorpheApp/morphe-patches/commit/7b40b999b3d6bf16b84c3c612eb6ada598e9c2cb))
+* **YouTube / YouTube Music - Force original audio:** Video quality can be limited to 480p after returning from the background ([b55f138](https://github.com/MorpheApp/morphe-patches/commit/b55f1385dd5bcb67f74ebeb151df195a8b6e1f0e))
+
+## [2.5.0-dev.4](https://github.com/MorpheApp/morphe-patches/compare/v2.5.0-dev.3...v2.5.0-dev.4) (2026-11-29)
+
+### ✨ New Features
+
+* **Reddit:** Add `Immersive mode` patch ([#5516](https://github.com/MorpheApp/morphe-patches/issues/5516)) ([ff3a3ab](https://github.com/MorpheApp/morphe-patches/commit/ff3a3ab32f7759fcdbe11a5d2fb4bea897908d77))
+* **YouTube - Miniplayer:** Add "Continue watching on startup" setting ([#5436](https://github.com/MorpheApp/morphe-patches/issues/5436)) ([28c833d](https://github.com/MorpheApp/morphe-patches/commit/28c833debf98d8094876cce12a7553ed9da99f7b))
+* **YouTube - Seekbar:** Add "Enable smooth seekbar" setting ([#5532](https://github.com/MorpheApp/morphe-patches/issues/5532)) ([b772935](https://github.com/MorpheApp/morphe-patches/commit/b772935cc1b5ecd1bebaf80977f04d0ae5000635))
+* **YouTube:** Add `Casting` patch ([#5484](https://github.com/MorpheApp/morphe-patches/issues/5484)) ([496c250](https://github.com/MorpheApp/morphe-patches/commit/496c250af7c570470d4869519f8dab943850b7a9))
+
+### 🐛 Bug Fixes
+
+* **Spoof video streams:** Settings screen stays in memory after it is closed ([#5518](https://github.com/MorpheApp/morphe-patches/issues/5518)) ([5e21703](https://github.com/MorpheApp/morphe-patches/commit/5e2170396bddb75479cc31ff856b91015772cda8))
+* **Theme:** App crashes on launch with a light theme color set while patching and the dark theme color left to the app ([3fa40ab](https://github.com/MorpheApp/morphe-patches/commit/3fa40ab86bae51b91d5b1becc0d6f010d4cbb7d6))
+* **YouTube - Comment search:** Scrolling the found comments lags, as each hidden comment stays in the list as an empty item ([e8acaf7](https://github.com/MorpheApp/morphe-patches/commit/e8acaf71c8806c8200ec7235241911759f788320))
+* **YouTube - Comment search:** Scrolling the found comments stutters whenever a page of comments loads, as its hidden comments are laid out before they are hidden ([c86dd1b](https://github.com/MorpheApp/morphe-patches/commit/c86dd1b69ea03015454adf6e7d223fab8b0c7ae4))
+* **YouTube - Feed card layout:** Rounded corners of the cards show a light arc, such as with the avatar glow, as they clip each drawing of the card on its own ([4ffedf2](https://github.com/MorpheApp/morphe-patches/commit/4ffedf2f57d76e30a519d20abb4d26c4e75c9a81))
+* **YouTube - Hide layout components:** "Hide video labels" does not hide the labels of the videos on 20.26, such as "Auto-dubbed" ([13e6461](https://github.com/MorpheApp/morphe-patches/commit/13e64613fa81b7864450968a81ca96606a743c60))
+* **YouTube - Restore old Cast behavior:** Minimize the player when swiped down while casting ([#5510](https://github.com/MorpheApp/morphe-patches/issues/5510)) ([2fe8d24](https://github.com/MorpheApp/morphe-patches/commit/2fe8d244e6688522569d181e2d11f792bf304034))
+* **YouTube Music - Downloads:** Sync download status and fix a crash ([#5453](https://github.com/MorpheApp/morphe-patches/issues/5453)) ([3c937e0](https://github.com/MorpheApp/morphe-patches/commit/3c937e0cbe7deaf443b5d223d535a054eda48f0f))
+* **YouTube Music - Third-party lyrics:** Do not detect sections with AI while showing sections is off ([#5509](https://github.com/MorpheApp/morphe-patches/issues/5509)) ([e6bbe93](https://github.com/MorpheApp/morphe-patches/commit/e6bbe93a564712e837f5705e1bc25e09b47dc8f3))
+* **YouTube Music - Third-party lyrics:** Do not show a translation error for lyrics already in the requested language ([#5508](https://github.com/MorpheApp/morphe-patches/issues/5508)) ([f4ca2a7](https://github.com/MorpheApp/morphe-patches/commit/f4ca2a74bb099404cb33726a8b1a9c80bc54ae2d))
+* **YouTube:** "Replay slower" swipe gesture interferes with precise seeking ([#5492](https://github.com/MorpheApp/morphe-patches/issues/5492)) ([65b4dcf](https://github.com/MorpheApp/morphe-patches/commit/65b4dcf32bc1882a4def94090449434e26adb42d))
 
 ## [2.5.0-dev.3](https://github.com/MorpheApp/morphe-patches/compare/v2.5.0-dev.2...v2.5.0-dev.3) (2026-11-28)
 
