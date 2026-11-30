@@ -12,8 +12,10 @@ import static app.morphe.extension.reddit.utils.ComposeUtils.pack;
 import static app.morphe.extension.reddit.utils.ComposeUtils.unpackFirst;
 import static app.morphe.extension.reddit.utils.ComposeUtils.unpackSecond;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.os.Build;
@@ -224,6 +226,7 @@ public final class GlassNavigationBarPatch {
     private static final float BAR_CAPSULE_HEIGHT_DP = 60;
     private static final float BAR_CAPSULE_INSET_DP = 20;
     private static final float BAR_PILL_INSET_DP = 6;
+    private static final float BAR_PILL_ROUND_CORNER_RADIUS_DP = 100;
     /**
      * Black at 7% opacity.
      */
@@ -281,6 +284,8 @@ public final class GlassNavigationBarPatch {
             ? SeekBarPreference.clampToRange(Settings.GLASS_NAVIGATION_BAR_POSITION)
             : 0;
     private static final boolean HIDE_LABELS = GLASS_ENABLED && !Settings.GLASS_NAVIGATION_BAR_SHOW_LABELS.get();
+    private static final boolean SELECTED_LABEL_ONLY = GLASS_ENABLED && !HIDE_LABELS
+            && Settings.GLASS_NAVIGATION_BAR_LABELS_SELECTED_ONLY.get();
     private static final boolean SEARCH_BUTTON_ENABLED = GLASS_ENABLED
             && isSearchButtonSupported()
             && Settings.GLASS_NAVIGATION_BAR_SEARCH_BUTTON.get();
@@ -313,6 +318,11 @@ public final class GlassNavigationBarPatch {
      * Full glass height of the top bar buttons, in pixels.
      */
     private static float topBarButtonGlassHeightPx;
+
+    @Nullable
+    private static Object barButtonShape;
+
+    private static int navBarInteractionModeResId = -1;
 
     /**
      * @return If this patch was included during patching.
@@ -490,14 +500,46 @@ public final class GlassNavigationBarPatch {
     /**
      * Injection point.
      *
+     * @param selected If the bottom bar button is selected.
+     * @return If the bottom bar button shows its label, when labels are shown.
+     */
+    public static boolean showBarButtonLabel(boolean selected) {
+        return selected || !SELECTED_LABEL_ONLY;
+    }
+
+    /**
+     * Injection point.
+     *
      * @param selected If the bottom navigation bar button is selected.
      * @param modifier Modifier of the bottom navigation bar button.
      */
     @Nullable
     public static Object getBarButtonModifier(boolean selected, @Nullable Modifier modifier) {
-        return selected && modifier != null && isBarPillActive()
+        if (modifier == null || !isBarPillActive()) {
+            return modifier;
+        }
+
+        final Object drawn = selected
                 ? modifier.patch_drawWithContent(BarPillDraw.INSTANCE)
                 : modifier;
+
+        try {
+            if (barButtonShape == null) {
+                barButtonShape = GlassNavigationBarTopTabs.newRoundedCornerShape(
+                        Settings.GLASS_NAVIGATION_BAR_ROUND_ENDS.get()
+                                ? BAR_PILL_ROUND_CORNER_RADIUS_DP
+                                : CORNER_RADIUS_DP - BAR_PILL_INSET_DP
+                );
+            }
+
+            if (barButtonShape != null && drawn instanceof Modifier drawnModifier) {
+                return drawnModifier.patch_clip(barButtonShape);
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "getBarButtonModifier failure", ex);
+        }
+
+        return drawn;
     }
 
     /**
@@ -748,7 +790,7 @@ public final class GlassNavigationBarPatch {
         float height = getBarCapsuleHeightPx(density);
         final float top = (rowHeight - height) / 2;
 
-        if (barHeight - rowHeight > GESTURE_NAVIGATION_MAX_HEIGHT_DP * density) {
+        if (isThreeButtonNavigation(barHeight, rowHeight, density)) {
             // Do not draw the capsule behind the system navigation bar.
             height = Math.min(height, rowHeight - top + getLift());
         }
@@ -770,6 +812,26 @@ public final class GlassNavigationBarPatch {
         }
 
         drawCapsule(scope, left, top, capsuleWidth, height, density, true);
+    }
+
+    @SuppressLint("DiscouragedApi")
+    private static boolean isThreeButtonNavigation(float barHeight, float rowHeight, float density) {
+        try {
+            final Resources res = Utils.getContext().getResources();
+            if (navBarInteractionModeResId < 0) {
+                navBarInteractionModeResId = res.getIdentifier(
+                        "config_navBarInteractionMode", "integer", "android"
+                );
+            }
+            if (navBarInteractionModeResId != 0) {
+                // 0 = 3-button, 1 = 2-button, 2 = gestural.
+                return res.getInteger(navBarInteractionModeResId) == 0;
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "isThreeButtonNavigation failure", ex);
+        }
+
+        return barHeight - rowHeight > GESTURE_NAVIGATION_MAX_HEIGHT_DP * density;
     }
 
     private static void drawRailCapsule(ContentDrawScope scope) {
@@ -896,7 +958,7 @@ public final class GlassNavigationBarPatch {
         }
 
         final float left = (width - pillWidth) / 2;
-        final float top = (height - pillHeight) / 2;
+        final float top = (getBarRowHeightPx(density) - pillHeight) / 2;
         final float radius = Settings.GLASS_NAVIGATION_BAR_ROUND_ENDS.get()
                 ? pillHeight / 2
                 : (CORNER_RADIUS_DP - BAR_PILL_INSET_DP) * density;
@@ -939,7 +1001,9 @@ public final class GlassNavigationBarPatch {
                 : OPACITY_PERCENT;
         final float opacity = FROSTED_ENABLED ? FROSTED_OPACITY : 1;
         final long alpha = Math.round(255 * opacityPercent * opacity / 100);
-        final long argb = (alpha << 24) | (dark ? GLASS_RGB_DARK : GLASS_RGB_LIGHT);
+        // Follows the background of the Theme patch, if it is used.
+        final int rgb = ThemePatch.getGlassColor(dark ? GLASS_RGB_DARK : GLASS_RGB_LIGHT, dark) & 0xFFFFFF;
+        final long argb = (alpha << 24) | rgb;
 
         return argb << 32;
     }

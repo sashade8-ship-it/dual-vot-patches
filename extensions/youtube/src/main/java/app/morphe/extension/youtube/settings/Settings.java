@@ -110,6 +110,7 @@ import app.morphe.extension.youtube.patches.dearrow.DeArrowPatch.DeArrowTitlesAv
 import app.morphe.extension.youtube.patches.dearrow.DeArrowPatch.StillImagesAvailability;
 import app.morphe.extension.youtube.patches.dearrow.DeArrowPatch.ThumbnailOption;
 import app.morphe.extension.youtube.patches.dearrow.DeArrowPatch.ThumbnailStillTime;
+import app.morphe.extension.youtube.patches.ghostplay.GhostExternalLinks;
 import app.morphe.extension.youtube.patches.playback.PlaybackSessionPatch;
 import app.morphe.extension.youtube.patches.returnyoutubeusername.ReturnYouTubeUsernamePatch;
 import app.morphe.extension.youtube.patches.spoof.SpoofVideoStreamsPatch.SpoofClientAv1Availability;
@@ -129,6 +130,7 @@ import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProv
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.TopSwipeZoneAvailability;
 import app.morphe.extension.youtube.videoplayer.PlayAllButton.PlaylistIDPrefix;
 import app.morphe.extension.youtube.videoplayer.PlayerIcons;
+import app.morphe.extension.youtube.videoplayer.ShortsDownloadButton;
 
 @SuppressWarnings("unused")
 public class Settings extends SharedYouTubeSettings {
@@ -814,6 +816,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final EnumSetting<ShortsPlayerType> SHORTS_PLAYER_TYPE = new EnumSetting<>("morphe_shorts_player_type", ShortsPlayerType.SHORTS_PLAYER);
     public static final EnumSetting<PlayerIcons.Style> SHORTS_ICON_STYLE = new EnumSetting<>("morphe_shorts_icon_style", PlayerIcons.Style.AUTO, true);
     public static final BooleanSetting DISABLE_SHORTS_DOUBLE_TAP_TO_LIKE = new BooleanSetting("morphe_disable_shorts_double_tap_to_like", FALSE);
+    public static final BooleanSetting DISABLE_SHORTS_HORIZONTAL_SWIPING = new BooleanSetting("morphe_disable_shorts_horizontal_swiping", FALSE, true);
     public static final BooleanSetting HIDE_SHORTS_AI_BUTTON = new BooleanSetting("morphe_hide_shorts_ai_button", FALSE);
     public static final BooleanSetting HIDE_SHORTS_AUTO_DUBBED_LABEL = new BooleanSetting("morphe_hide_shorts_auto_dubbed_label", FALSE);
     public static final BooleanSetting HIDE_SHORTS_CHANNEL = new BooleanSetting("morphe_hide_shorts_channel", FALSE);
@@ -860,6 +863,23 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting SHORTS_AUTOPLAY = new BooleanSetting("morphe_shorts_autoplay", FALSE);
     public static final BooleanSetting SHORTS_AUTOPLAY_BACKGROUND = new BooleanSetting("morphe_shorts_autoplay_background", TRUE);
     public static final BooleanSetting SHORTS_AUTOPLAY_FLYOUT_BUTTON = new BooleanSetting("morphe_shorts_autoplay_flyout_button", TRUE);
+    public static final BooleanSetting SHORTS_CLEAR_SCREEN_BUTTON = new BooleanSetting("morphe_shorts_clear_screen_button", TRUE);
+    public static final BooleanSetting SHORTS_DOWNLOAD_ACTION_BUTTON = new BooleanSetting("morphe_shorts_download_action_button", TRUE,
+            new Setting.Availability() {
+                private final Setting.Availability downloadModeAvailability = DOWNLOAD_MODE.availability(DownloadMode.EXTERNAL, DownloadMode.IN_APP);
+
+                @Override
+                public boolean isAvailable() {
+                    // The button downloads with the Downloads patch.
+                    return ShortsDownloadButton.isPatchIncluded() && downloadModeAvailability.isAvailable();
+                }
+
+                @Override
+                public List<Setting<?>> getParentSettings() {
+                    return List.of(DOWNLOAD_MODE);
+                }
+            });
+    public static final BooleanSetting SHORTS_HIDE_ACTION_BUTTON_LABELS = new BooleanSetting("morphe_shorts_hide_action_button_labels", TRUE, true);
     public static final BooleanSetting SKIP_LIVE_SHORTS = new BooleanSetting("morphe_skip_live_shorts", FALSE);
 
     // Seekbar
@@ -1020,6 +1040,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting GHOST_PLAY_ANONYMIZE_REQUESTS = new BooleanSetting("morphe_ghost_play_anonymize_requests", TRUE, parent(GHOST_PLAY_ENABLED));
     public static final BooleanSetting GHOST_PLAY_AUTO_SHORTS = new BooleanSetting("morphe_ghost_play_auto_shorts", FALSE, parent(GHOST_PLAY_ENABLED));
     public static final BooleanSetting GHOST_PLAY_AUTO_SEARCH = new BooleanSetting("morphe_ghost_play_auto_search", FALSE, parent(GHOST_PLAY_ENABLED));
+    public static final EnumSetting<GhostExternalLinks.Mode> GHOST_PLAY_EXTERNAL_LINKS = new EnumSetting<>("morphe_ghost_play_external_links", GhostExternalLinks.Mode.NORMAL, parent(GHOST_PLAY_ENABLED));
     public static final BooleanSetting GHOST_PLAY_LOCAL_HISTORY = new BooleanSetting("morphe_ghost_play_local_history", TRUE, parent(GHOST_PLAY_ENABLED));
     public static final IntegerSetting GHOST_PLAY_HISTORY_LIMIT = new IntegerSetting("morphe_ghost_play_history_limit", 500, parent(GHOST_PLAY_LOCAL_HISTORY));
 
