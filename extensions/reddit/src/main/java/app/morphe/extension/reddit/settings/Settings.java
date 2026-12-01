@@ -19,6 +19,7 @@ import java.util.List;
 import app.morphe.extension.reddit.patches.AutoModeratorCommentsPatch.AutoModeratorComments;
 import app.morphe.extension.reddit.patches.CollapseAllCommentsPatch.CollapseAllScope;
 import app.morphe.extension.reddit.patches.ColorizeCommentIndentLinesPatch.CommentLinePalette;
+import app.morphe.extension.reddit.patches.ContentTypeFilterPatch.ContentType;
 import app.morphe.extension.reddit.patches.FeedAutoScrollPatch.ScrollSpeed;
 import app.morphe.extension.reddit.patches.GlassNavigationBarPatch.FrostedGlassAvailability;
 import app.morphe.extension.reddit.patches.GlassNavigationBarPatch.GlassColor;
@@ -33,6 +34,7 @@ import app.morphe.extension.reddit.patches.SanitizeSharingLinksPatch.ShareLinkDo
 import app.morphe.extension.reddit.patches.ShowViewCountPatch.ViewCount;
 import app.morphe.extension.reddit.patches.TabletGridFeedPatch.GridColumns;
 import app.morphe.extension.reddit.patches.ThemePatch.CustomColorAvailability;
+import app.morphe.extension.reddit.patches.ThemePatch.ThemeAccent;
 import app.morphe.extension.reddit.patches.ThemePatch.ThemeBackground;
 import app.morphe.extension.reddit.patches.VideoPlaybackSpeedPatch.PlaybackSpeedControls;
 import app.morphe.extension.shared.settings.BaseSettings;
@@ -65,9 +67,20 @@ public class Settings extends BaseSettings {
     public static final IntegerSetting GLASS_NAVIGATION_BAR_POSITION = new IntegerSetting("morphe_glass_navigation_bar_position", 0, true, parent(GLASS_NAVIGATION_BAR));
     public static final BooleanSetting GLASS_NAVIGATION_BAR_SHOW_LABELS = new BooleanSetting("morphe_glass_navigation_bar_show_labels", TRUE, true, parent(GLASS_NAVIGATION_BAR));
     public static final BooleanSetting GLASS_NAVIGATION_BAR_LABELS_SELECTED_ONLY = new BooleanSetting("morphe_glass_navigation_bar_labels_selected_only", FALSE, true, parentsAll(parent(GLASS_NAVIGATION_BAR), parent(GLASS_NAVIGATION_BAR_SHOW_LABELS)));
+    public static final BooleanSetting GLASS_NAVIGATION_BAR_LABEL_BESIDE_ICON = new BooleanSetting("morphe_glass_navigation_bar_label_beside_icon", FALSE, true, parentsAll(parent(GLASS_NAVIGATION_BAR), parent(GLASS_NAVIGATION_BAR_SHOW_LABELS), parent(GLASS_NAVIGATION_BAR_LABELS_SELECTED_ONLY)));
     public static final BooleanSetting GLASS_NAVIGATION_BAR_SEARCH_BUTTON = new BooleanSetting("morphe_glass_navigation_bar_search_button", FALSE, true, parent(GLASS_NAVIGATION_BAR));
     public static final BooleanSetting GLASS_NAVIGATION_BAR_TOP_TABS = new BooleanSetting("morphe_glass_navigation_bar_top_tabs", TRUE, true, parentsAll(parent(GLASS_NAVIGATION_BAR), parent(GLASS_NAVIGATION_BAR_SEARCH_BUTTON)));
+    public static final BooleanSetting GLASS_NAVIGATION_BAR_TOP_TABS_GLASS = new BooleanSetting("morphe_glass_navigation_bar_top_tabs_glass", TRUE, true,
+            parentsAll(parent(GLASS_NAVIGATION_BAR), parent(GLASS_NAVIGATION_BAR_SEARCH_BUTTON), parent(GLASS_NAVIGATION_BAR_TOP_TABS)));
+    public static final IntegerSetting GLASS_NAVIGATION_BAR_TOP_TABS_HEIGHT = new IntegerSetting("morphe_glass_navigation_bar_top_tabs_height", 100, true,
+            parentsAll(parent(GLASS_NAVIGATION_BAR), parent(GLASS_NAVIGATION_BAR_SEARCH_BUTTON), parent(GLASS_NAVIGATION_BAR_TOP_TABS), parent(GLASS_NAVIGATION_BAR_TOP_TABS_GLASS)));
+    public static final IntegerSetting GLASS_NAVIGATION_BAR_TOP_TABS_WIDTH = new IntegerSetting("morphe_glass_navigation_bar_top_tabs_width", 100, true,
+            parentsAll(parent(GLASS_NAVIGATION_BAR), parent(GLASS_NAVIGATION_BAR_SEARCH_BUTTON), parent(GLASS_NAVIGATION_BAR_TOP_TABS)));
     public static final StringSetting NAVIGATION_BAR_TABS = new StringSetting("morphe_navigation_bar_tabs", "", true);
+    public static final StringSetting NAVIGATION_BAR_FAVORITE_SUBREDDIT = new StringSetting("morphe_navigation_bar_favorite_subreddit", "", true);
+    public static final StringSetting NAVIGATION_BAR_CUSTOM_FEED = new StringSetting("morphe_navigation_bar_custom_feed", "", true);
+    public static final StringSetting NAVIGATION_BAR_CUSTOM_FEED_NAME = new StringSetting("morphe_navigation_bar_custom_feed_name", "", true);
+    public static final StringSetting NAVIGATION_BAR_CUSTOM_FEEDS_KNOWN = new StringSetting("morphe_navigation_bar_custom_feeds_known", "");
     public static final BooleanSetting SUBREDDIT_CREATE_BUTTON = new BooleanSetting("morphe_subreddit_create_button", FALSE, true,
             new Setting.Availability() {
                 @Override
@@ -94,6 +107,7 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting REPOST_BUTTON_DOWNLOAD = new BooleanSetting("morphe_repost_button_download", FALSE);
 
     // Sidebar
+    public static final BooleanSetting CUSTOM_FEEDS_SIDEBAR_ROW = new BooleanSetting("morphe_custom_feeds_sidebar_row", FALSE, true);
     public static final BooleanSetting HIDE_ABOUT_SHELF = new BooleanSetting("morphe_hide_about_shelf", FALSE, true);
     public static final BooleanSetting HIDE_DISCOVER_COMMUNITIES_SHELF = new BooleanSetting("morphe_hide_discover_communities_shelf", FALSE, true);
     public static final BooleanSetting HIDE_GAMES_ON_REDDIT_SHELF = new BooleanSetting("morphe_hide_games_on_reddit_shelf", FALSE, true);
@@ -115,6 +129,7 @@ public class Settings extends BaseSettings {
      * Regular expressions, one per line.
      */
     public static final StringSetting KEYWORD_FILTERS = new StringSetting("morphe_keyword_filters", "");
+    public static final EnumSetting<ContentType> CONTENT_TYPE_FILTER = new EnumSetting<>("morphe_content_type_filter", ContentType.ALL);
 
     // Layout
     public static final BooleanSetting ALWAYS_SHOW_HIDE = new BooleanSetting("morphe_always_show_hide", FALSE);
@@ -129,8 +144,15 @@ public class Settings extends BaseSettings {
     public static final StringSetting CUSTOM_FONT_FILE_PATH = new StringSetting("morphe_custom_font_file_path", "", true);
     public static final EnumSetting<ThemeBackground> THEME_DARK = new EnumSetting<>("morphe_theme_dark", ThemeBackground.APP_DEFAULT, true);
     public static final StringSetting THEME_DARK_COLOR = new StringSetting("morphe_theme_dark_color", "#263756", true, new CustomColorAvailability(THEME_DARK));
+    public static final EnumSetting<ThemeBackground> THEME_DARK_SECONDARY = new EnumSetting<>("morphe_theme_dark_secondary", ThemeBackground.APP_DEFAULT, true);
+    public static final StringSetting THEME_DARK_SECONDARY_COLOR = new StringSetting("morphe_theme_dark_secondary_color", "#2F3A4F", true, new CustomColorAvailability(THEME_DARK_SECONDARY));
     public static final EnumSetting<ThemeBackground> THEME_LIGHT = new EnumSetting<>("morphe_theme_light", ThemeBackground.APP_DEFAULT, true);
     public static final StringSetting THEME_LIGHT_COLOR = new StringSetting("morphe_theme_light_color", "#F3EBDD", true, new CustomColorAvailability(THEME_LIGHT));
+    public static final EnumSetting<ThemeBackground> THEME_LIGHT_SECONDARY = new EnumSetting<>("morphe_theme_light_secondary", ThemeBackground.APP_DEFAULT, true);
+    public static final StringSetting THEME_LIGHT_SECONDARY_COLOR = new StringSetting("morphe_theme_light_secondary_color", "#E4DCCB", true, new CustomColorAvailability(THEME_LIGHT_SECONDARY));
+    public static final EnumSetting<ThemeAccent> THEME_ACCENT = new EnumSetting<>("morphe_theme_accent", ThemeAccent.APP_DEFAULT, true);
+    public static final StringSetting THEME_ACCENT_COLOR = new StringSetting("morphe_theme_accent_color", "#6750A4", true, new CustomColorAvailability(THEME_ACCENT, ThemeAccent.CUSTOM));
+    public static final BooleanSetting THEME_LOGO = new BooleanSetting("morphe_theme_logo", FALSE, true);
     public static final BooleanSetting DISABLE_HOME_FEED_AUTO_REFRESH = new BooleanSetting("morphe_disable_home_feed_auto_refresh", FALSE);
     public static final BooleanSetting DISABLE_HOME_FEED_SWIPE = new BooleanSetting("morphe_disable_home_feed_swipe", FALSE, true);
     public static final BooleanSetting DISABLE_MODERN_HOME = new BooleanSetting("morphe_disable_modern_home", FALSE, true);
@@ -141,6 +163,7 @@ public class Settings extends BaseSettings {
     public static final BooleanSetting FEED_AUTO_SCROLL = new BooleanSetting("morphe_feed_auto_scroll", FALSE, true);
     public static final EnumSetting<ScrollSpeed> FEED_AUTO_SCROLL_SPEED = new EnumSetting<>("morphe_feed_auto_scroll_speed", ScrollSpeed.MEDIUM, parent(FEED_AUTO_SCROLL));
     public static final FloatSetting FEED_MEDIA_MAX_HEIGHT = new FloatSetting("morphe_feed_media_max_height", 1.33f);
+    public static final BooleanSetting FINER_TEXT_SIZE = new BooleanSetting("morphe_finer_text_size", FALSE, true);
     public static final BooleanSetting FLIP_POST_ACTION_BAR = new BooleanSetting("morphe_flip_post_action_bar", FALSE, true);
     public static final BooleanSetting FORCE_SYSTEM_FONT = new BooleanSetting("morphe_force_system_font", FALSE, true);
     public static final BooleanSetting FULL_SCREEN_REPLY = new BooleanSetting("morphe_full_screen_reply", FALSE, true);
@@ -182,6 +205,7 @@ public class Settings extends BaseSettings {
     public static final EnumSetting<FeedDim> POST_SIDE_PANEL_DIM =
             new EnumSetting<>("morphe_post_side_panel_dim", FeedDim.MEDIUM, parent(POST_SIDE_PANEL));
     public static final BooleanSetting REMEMBER_COLLAPSED_COMMENTS = new BooleanSetting("morphe_remember_collapsed_comments", TRUE);
+    public static final BooleanSetting REMOVE_MATURE_POST_DIALOG = new BooleanSetting("morphe_remove_mature_post_dialog", FALSE, true);
     public static final BooleanSetting REMOVE_NOTIFICATION_DIALOG = new BooleanSetting("morphe_remove_notification_dialog", FALSE, true);
     public static final BooleanSetting REMOVE_NSFW_DIALOG = new BooleanSetting("morphe_remove_nsfw_dialog", FALSE, true);
     public static final BooleanSetting SEARCH_HIDDEN_PROFILES = new BooleanSetting("morphe_search_hidden_profiles", FALSE);
@@ -243,6 +267,10 @@ public class Settings extends BaseSettings {
                 50, 100, 5, "%"));
         SeekBarPreference.register(new SeekBarConfig(GLASS_NAVIGATION_BAR_POSITION,
                 0, 32, 4, "dp"));
+        SeekBarPreference.register(new SeekBarConfig(GLASS_NAVIGATION_BAR_TOP_TABS_HEIGHT,
+                80, 140, 5, "%"));
+        SeekBarPreference.register(new SeekBarConfig(GLASS_NAVIGATION_BAR_TOP_TABS_WIDTH,
+                60, 100, 5, "%"));
 
         // region Migration
 

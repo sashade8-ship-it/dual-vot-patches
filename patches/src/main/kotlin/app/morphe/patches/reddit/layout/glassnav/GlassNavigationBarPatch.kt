@@ -9,16 +9,17 @@ package app.morphe.patches.reddit.layout.glassnav
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addFreeRegisters
+import app.morphe.patcher.util.addMethod
 import app.morphe.patcher.util.addPatchInterface
+import app.morphe.patcher.util.cloneParameters
+import app.morphe.patcher.util.numberOfParameterRegistersLogical
 import app.morphe.patcher.util.proxy.mutableTypes.MutableField.Companion.toMutable
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.reddit.layout.autoscroll.ScreenAttachFingerprint
@@ -38,13 +39,10 @@ import app.morphe.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
 import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.immutable.ImmutableField
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
 import java.util.logging.Logger
 
 private const val EXTENSION_CLASS =
@@ -53,6 +51,10 @@ private const val TOP_TABS_EXTENSION_CLASS =
     "Lapp/morphe/extension/reddit/patches/GlassNavigationBarTopTabs;"
 private const val NEUTRAL_COLORS_INTERFACE =
     $$"Lapp/morphe/extension/reddit/patches/GlassNavigationBarPatch$NeutralColors;"
+private const val BAR_LABEL_INTERFACE =
+    $$"Lapp/morphe/extension/reddit/patches/GlassNavigationBarPatch$BarLabel;"
+private const val COLUMN_POLICY_INTERFACE =
+    $$"Lapp/morphe/extension/reddit/patches/GlassNavigationBarPatch$ColumnPolicy;"
 private const val TOP_TABS_LIST_STATE_INTERFACE =
     $$"Lapp/morphe/extension/reddit/patches/GlassNavigationBarTopTabs$ListState;"
 
@@ -208,35 +210,24 @@ val glassNavigationBarPatch = patch(
 
             // 2026.40.0 and lower can omit the modifier. It is then null and a flag is set that
             // replaces it with the default, so set the default here and clear the flag.
-            val helperMethod = ImmutableMethod(
-                it.classDef.type,
-                "patch_${it.method.name}_navStackHost",
-                navStackHostMethod.parameterTypes.map { type ->
-                    ImmutableMethodParameter(type.toString(), null, null)
-                },
-                navStackHostMethod.returnType,
-                AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-                null,
-                null,
-                MutableMethodImplementation(8)
-            ).toMutable().apply {
-                addInstructionsWithLabels(
-                    0,
-                    """
-                        and-int/lit8 v0, p6, 0x1
-                        if-eqz v0, :has_modifier
-                        sget-object p1, $companionField
-                        and-int/lit8 p6, p6, -0x2
-                        :has_modifier
-                        invoke-static { p1 }, $EXTENSION_CLASS->getContentModifier($MODIFIER_INTERFACE)Ljava/lang/Object;
-                        move-result-object p1
-                        check-cast p1, $modifierType
-                        invoke-static/range { p0 .. p6 }, $navStackHostMethod
-                        return-void
-                    """
-                )
-            }
-            it.classDef.methods.add(helperMethod)
+            val helperMethod = it.classDef.addMethod(
+                name = "patch_${it.method.name}_navStackHost",
+                accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+                returnType = navStackHostMethod.returnType,
+                parameters = navStackHostMethod.parameterTypes.map { type -> type.toString() },
+                smali = """
+                    and-int/lit8 v0, p6, 0x1
+                    if-eqz v0, :has_modifier
+                    sget-object p1, $companionField
+                    and-int/lit8 p6, p6, -0x2
+                    :has_modifier
+                    invoke-static { p1 }, $EXTENSION_CLASS->getContentModifier($MODIFIER_INTERFACE)Ljava/lang/Object;
+                    move-result-object p1
+                    check-cast p1, $modifierType
+                    invoke-static/range { p0 .. p6 }, $navStackHostMethod
+                    return-void
+                """
+            )
 
             val firstRegister = navStackHostMatch.instruction.registersUsed.first()
             val lastRegister = navStackHostMatch.instruction.registersUsed.last()
@@ -601,11 +592,13 @@ val glassNavigationBarPatch = patch(
         // so the button also uses the label as its content description like with labels hidden.
         // The copy is kept in a new field, so the button keeps getting the same item.
         val labelType = labelConstructor.definingClass
+        val (labelTextField, labelShownField) = BarLabelConstructorFingerprint.instructionMatches.map {
+            it.fieldReference
+        }
         mutableClassDefBy(labelType).apply {
-            val textField = fields.single { it.type == "Ljava/lang/String;" }.name
-            val showField = fields.single { it.type == "Z" }.name
-            val hiddenLabelField = "patch_hiddenLabel"
+            addPatchInterface(BAR_LABEL_INTERFACE, "patch_getLabel", labelTextField)
 
+            val hiddenLabelField = "patch_hiddenLabel"
             fields.add(
                 ImmutableField(
                     type,
@@ -618,39 +611,29 @@ val glassNavigationBarPatch = patch(
                 ).toMutable()
             )
 
-            methods.add(
-                ImmutableMethod(
-                    type,
-                    "patch_getBarButtonLabel",
-                    listOf(ImmutableMethodParameter("Z", null, null)),
-                    type,
-                    AccessFlags.PUBLIC.value or AccessFlags.FINAL.value,
-                    null,
-                    null,
-                    MutableMethodImplementation(5)
-                ).toMutable().apply {
-                    addInstructionsWithLabels(
-                        0,
-                        """
-                            iget-boolean v0, p0, $type->$showField:Z
-                            if-eqz v0, :original
-                            invoke-static { p1 }, $EXTENSION_CLASS->showBarButtonLabel(Z)Z
-                            move-result v0
-                            if-nez v0, :original
-                            iget-object v0, p0, $type->$hiddenLabelField:$type
-                            if-nez v0, :hidden
-                            new-instance v0, $type
-                            iget-object v1, p0, $type->$textField:Ljava/lang/String;
-                            const/4 v2, 0x0
-                            invoke-direct { v0, v1, v2 }, $type-><init>(Ljava/lang/String;Z)V
-                            iput-object v0, p0, $type->$hiddenLabelField:$type
-                            :hidden
-                            return-object v0
-                            :original
-                            return-object p0
-                        """
-                    )
-                }
+            addMethod(
+                name = "patch_getBarButtonLabel",
+                accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.FINAL),
+                parameters = listOf("Z"),
+                returnType = type,
+                smali = """
+                    iget-boolean v0, p0, $labelShownField
+                    if-eqz v0, :original
+                    invoke-static { p0, p1 }, $EXTENSION_CLASS->showBarButtonLabel($BAR_LABEL_INTERFACE${"Z"})Z
+                    move-result v0
+                    if-nez v0, :original
+                    iget-object v0, p0, $type->$hiddenLabelField:$type
+                    if-nez v0, :hidden
+                    new-instance v0, $type
+                    iget-object v1, p0, $labelTextField
+                    const/4 v2, 0x0
+                    invoke-direct { v0, v1, v2 }, $type-><init>(Ljava/lang/String;Z)V
+                    iput-object v0, p0, $type->$hiddenLabelField:$type
+                    :hidden
+                    return-object v0
+                    :original
+                    return-object p0
+                """
             )
         }
 
@@ -666,6 +649,101 @@ val glassNavigationBarPatch = patch(
                     move-object/from16 p0, v0
                 """
             )
+        }
+
+        // Label beside icon. The bar does not measure its buttons again when the selection changes,
+        // so it must read the selected label from a Compose state, which needs 2026.47.0+.
+        if (is_2026_47_0_or_greater) {
+            IsLabelBesideIconSupportedFingerprint.method.returnEarly(true)
+
+            BottomNavRowMeasureFingerprint.let {
+                val tabLabelField = it.instructionMatches[6].fieldReference
+                mutableClassDefBy(tabLabelField.definingClass).addPatchInterface(
+                    BAR_LABEL_INTERFACE,
+                    "patch_getLabel",
+                    tabLabelField
+                )
+
+                it.method.apply {
+                    // Hook the button constraints first, so the earlier index stays the same.
+                    val constraintsMatch = it.instructionMatches[8]
+                    val widthRegister = constraintsMatch.instruction.registersUsed[0]
+                    val measuredRegister = it.instructionMatches[10].instruction.registersUsed[0]
+
+                    addInstructionsAtControlFlowLabel(
+                        constraintsMatch.index,
+                        """
+                            invoke-static { v$widthRegister, v$measuredRegister }, $EXTENSION_CLASS->getBarItemWidth(ILjava/util/List;)I
+                            move-result v$widthRegister
+                        """
+                    )
+
+                    // Change the widths before the button positions are calculated from them.
+                    val itemsRegister = it.instructionMatches[0].instruction.registersUsed[0]
+                    val positionsMatch = it.instructionMatches[5]
+                    val totalRegister = positionsMatch.instruction.registersUsed[0]
+                    val widthsRegister = positionsMatch.instruction.registersUsed[1]
+
+                    addInstruction(
+                        it.instructionMatches[4].index + 1,
+                        "invoke-static { v$widthsRegister, v$totalRegister, v$itemsRegister }, " +
+                            "$EXTENSION_CLASS->setBarItemWidths([IILjava/util/List;)V"
+                    )
+                }
+            }
+
+            // The selected button lays out its icon and label in a row.
+            val verticalAlignmentConstructor = VerticalAlignmentConstructorFingerprint.originalMethod
+            val rowPolicyConstructor = RowMeasurePolicyConstructorFingerprint.originalMethod
+            ColumnMeasurePolicyToStringFingerprint.let {
+                mutableClassDefBy(it.originalClassDef.type).addPatchInterface(
+                    COLUMN_POLICY_INTERFACE,
+                    "patch_newRowPolicy",
+                    """
+                        iget-object v0, p0, ${it.instructionMatches[1].fieldReference}
+                        new-instance v1, ${verticalAlignmentConstructor.definingClass}
+                        const/4 v2, 0x0
+                        invoke-direct { v1, v2 }, $verticalAlignmentConstructor
+                        new-instance v2, ${rowPolicyConstructor.definingClass}
+                        invoke-direct { v2, v0, v1 }, $rowPolicyConstructor
+                        return-object v2
+                    """
+                )
+            }
+
+            BottomNavButtonColumnFingerprint.matchAll().forEach { match ->
+                // The parameter registers become free, and p3 keeps the selected state.
+                // This must be done after the other hooks of these methods,
+                // since those use the original parameter registers.
+                match.method.cloneParameters().apply {
+                    val indexShift = numberOfParameterRegistersLogical
+
+                    // Hook the space first, so the earlier index stays the same.
+                    val spacerMatch = match.instructionMatches.last()
+                    val spacerRegister = spacerMatch.getInstruction<OneRegisterInstruction>().registerA
+
+                    addInstructions(
+                        spacerMatch.index + indexShift + 1,
+                        """
+                            invoke-static/range { v$spacerRegister .. v$spacerRegister }, $EXTENSION_CLASS->getBarLabelSpacer($MODIFIER_INTERFACE)Ljava/lang/Object;
+                            move-result-object v$spacerRegister
+                            check-cast v$spacerRegister, $modifierType
+                        """
+                    )
+
+                    val policyMatch = match.instructionMatches[2]
+                    val policyRegister = policyMatch.getInstruction<OneRegisterInstruction>().registerA
+
+                    addInstructions(
+                        policyMatch.index + indexShift + 1,
+                        """
+                            move-object/from16 p2, v$policyRegister
+                            invoke-static/range { p2 .. p3 }, $EXTENSION_CLASS->getBarButtonPolicy($COLUMN_POLICY_INTERFACE${"Z"})Ljava/lang/Object;
+                            move-result-object v$policyRegister
+                        """
+                    )
+                }
+            }
         }
 
         // endregion

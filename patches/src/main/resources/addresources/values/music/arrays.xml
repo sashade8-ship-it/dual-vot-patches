@@ -301,6 +301,24 @@
         <item>same_side</item>
         <item>center</item>
     </string-array>
+    <string-array name="morphe_music_lyrics_player_live_gap_intro_entries">
+        <item>@string/morphe_music_lyrics_player_live_gap_intro_1</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_intro_2</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_intro_3</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_intro_4</item>
+    </string-array>
+    <string-array name="morphe_music_lyrics_player_live_gap_interlude_entries">
+        <item>@string/morphe_music_lyrics_player_live_gap_interlude_1</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_interlude_2</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_interlude_3</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_interlude_4</item>
+    </string-array>
+    <string-array name="morphe_music_lyrics_player_live_gap_outro_entries">
+        <item>@string/morphe_music_lyrics_player_live_gap_outro_1</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_outro_2</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_outro_3</item>
+        <item>@string/morphe_music_lyrics_player_live_gap_outro_4</item>
+    </string-array>
 
     <!-- The character tables a custom Rime word list may fall back to. A build offering another
          reading adds one row beside its token in the values array; nothing else changes. -->
@@ -315,6 +333,24 @@
         <item>CANTONESE</item>
         <item>PINYIN</item>
         <item>NONE</item>
+    </string-array>
+
+    <!-- interaction.discordrpc.discordRpcPatch -->
+    <string-array name="morphe_music_discord_rpc_activity_name_entries">
+        <item>YouTube Music</item>
+        <item>YouTube Music Morphe</item>
+        <item>YT Music</item>
+        <item>YT Music Morphe</item>
+        <item>@string/morphe_music_discord_rpc_activity_name_entry_artist</item>
+        <item>@string/morphe_music_discord_rpc_activity_name_entry_song_title</item>
+    </string-array>
+    <string-array name="morphe_music_discord_rpc_activity_name_entry_values">
+        <item>YOUTUBE_MUSIC</item>
+        <item>YOUTUBE_MUSIC_MORPHE</item>
+        <item>YT_MUSIC</item>
+        <item>YT_MUSIC_MORPHE</item>
+        <item>ARTIST</item>
+        <item>SONG_TITLE</item>
     </string-array>
 
 </resources>
