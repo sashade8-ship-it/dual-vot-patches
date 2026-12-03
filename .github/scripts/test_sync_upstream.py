@@ -215,28 +215,43 @@ class SyncUpstreamTests(unittest.TestCase):
         suffix = "\n    // Migration\n}\n"
         source = prefix + conflict + moved + anchor + suffix
         path = sync_upstream.DEV148_SETTINGS_PATH
-        blobs = sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS
-        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
-              mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
-              mock.patch.object(sync_upstream, "ROOT") as root,
-              mock.patch.object(sync_upstream, "run") as run):
-            destination = root.__truediv__.return_value
-            destination.read_text.return_value = source
-            sync_upstream.resolve_dev2509_settings_conflict()
-            destination.write_text.assert_called_once_with(
-                prefix + theirs + moved + anchor + "\n" + dual + suffix,
-                encoding="utf-8", newline="",
-            )
-            run.assert_called_once_with("git", "add", "--", path)
+        mute = '    public static final BooleanSetting MUTE_VIDEO_BUTTON = '
+        do_not_remember_loop = (
+            '    public static final BooleanSetting DO_NOT_REMEMBER_LOOP_VIDEO = '
+            'new BooleanSetting("morphe_do_not_remember_loop_video", FALSE, parent(LOOP_VIDEO_BUTTON));\n'
+        )
+        updated_source = source.replace(mute, do_not_remember_loop + mute)
+        updated_theirs = theirs.replace(mute, do_not_remember_loop + mute)
+        for blobs, conflicted, overlay_settings in (
+            (sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS, source, theirs),
+            (sync_upstream.DEV2510_SETTINGS_CONFLICT_BLOBS, updated_source, updated_theirs),
+        ):
+            with (self.subTest(upstream_blob=blobs[2]),
+                  mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+                  mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
+                  mock.patch.object(sync_upstream, "ROOT") as root,
+                  mock.patch.object(sync_upstream, "run") as run):
+                destination = root.__truediv__.return_value
+                destination.read_text.return_value = conflicted
+                sync_upstream.resolve_dev2509_settings_conflict()
+                destination.write_text.assert_called_once_with(
+                    prefix + overlay_settings + moved + anchor + "\n" + dual + suffix,
+                    encoding="utf-8", newline="",
+                )
+                run.assert_called_once_with("git", "add", "--", path)
 
+        dev9_sides = sync_upstream.DEV2509_SETTINGS_CONFLICT_SIDES[
+            sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS
+        ]
         for invalid in (
             source.replace("PLAYER_OVERLAY_OPACITY", "UNKNOWN_OVERLAY_OPACITY"),
             source.replace(anchor, ""),
             source.replace(anchor, anchor * 2),
             source + conflict,
+            updated_source,
         ):
             with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
-                sync_upstream.merge_dev2509_settings_conflict(invalid)
+                sync_upstream.merge_dev2509_settings_conflict(invalid, dev9_sides)
 
     def test_dev237_streaming_keeps_dual_clients_without_obsolete_web_skip(self):
         conflict = (MODULE_PATH.parent / "fixtures/StreamingDataRequest-dev237-conflicts.txt").read_text(
@@ -838,6 +853,8 @@ class SyncUpstreamTests(unittest.TestCase):
             (sync_upstream.STREAMING_DATA_REQUEST_DEV2411_CONFLICT_BLOBS,
              sync_upstream.STREAMING_DATA_REQUEST_PATH, sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS,
+             sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2509_settings_conflict),
+            (sync_upstream.DEV2510_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2509_settings_conflict),
             (sync_upstream.DEV2411_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2411_settings_conflict),
