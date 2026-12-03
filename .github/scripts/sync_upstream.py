@@ -299,6 +299,20 @@ DEV2509_SETTINGS_CONFLICT_BLOBS = (
     "cb52a3786c9c275490b64930e19d82b335a9c5fd",
 )
 
+# Morphe dev.10 and dev.11 have identical Settings.java and conflict sides.
+DEV2510_SETTINGS_CONFLICT_BLOBS = (
+    DEV2509_SETTINGS_CONFLICT_BLOBS[0],
+    DEV2509_SETTINGS_CONFLICT_BLOBS[1],
+    "3554085017af34603a53510951071e206ee9043e",
+)
+
+DEV2509_SETTINGS_CONFLICT_SIDES = {
+    DEV2509_SETTINGS_CONFLICT_BLOBS:
+        "0e9212c33f9b60ca92d1c98c988fd501e2dde69fdcaf198c7943d51cae39b697",
+    DEV2510_SETTINGS_CONFLICT_BLOBS:
+        "fd5011aae0d8689b5a7f6643022e6a8eea54a55042cd5b79b7efb5b51965a45f",
+}
+
 DUAL_YANDEX_STRINGS_PATH = re.compile(
     r"^patches/src/main/resources/addresources/values(?:-[^/]+)?/youtube/strings\.xml$"
 )
@@ -1617,7 +1631,7 @@ def resolve_dev2411_settings_conflict() -> None:
     run("git", "add", "--", path)
 
 
-def merge_dev2509_settings_conflict(source: str) -> str:
+def merge_dev2509_settings_conflict(source: str, sides_sha256: str) -> str:
     """Reattach the Dual settings to the voice-over section moved by Morphe."""
     dual = _single_settings_block(
         source,
@@ -1627,7 +1641,7 @@ def merge_dev2509_settings_conflict(source: str) -> str:
     # Morphe already moved VoT and Ghost mode elsewhere in the merged file.
     merged = merge_reviewed_source_conflict(
         source,
-        "0e9212c33f9b60ca92d1c98c988fd501e2dde69fdcaf198c7943d51cae39b697",
+        sides_sha256,
         lambda ours, theirs: theirs,
     )
     anchor = (
@@ -1644,10 +1658,13 @@ def resolve_dev2509_settings_conflict() -> None:
     if path not in unresolved_paths():
         return
     blobs = tuple(output_of("git", "rev-parse", f":{stage}:{path}") for stage in (1, 2, 3))
-    if blobs != DEV2509_SETTINGS_CONFLICT_BLOBS:
+    sides_sha256 = DEV2509_SETTINGS_CONFLICT_SIDES.get(blobs)
+    if sides_sha256 is None:
         return
     destination = ROOT / path
-    merged = merge_dev2509_settings_conflict(destination.read_text(encoding="utf-8"))
+    merged = merge_dev2509_settings_conflict(
+        destination.read_text(encoding="utf-8"), sides_sha256
+    )
     destination.write_text(merged, encoding="utf-8", newline="")
     run("git", "add", "--", path)
 
