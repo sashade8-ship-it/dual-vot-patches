@@ -196,6 +196,48 @@ class SyncUpstreamTests(unittest.TestCase):
                 with self.assertRaises(sync_upstream.SyncError):
                     sync_upstream.resolve_dev2411_settings_conflict()
 
+    def test_dev2509_settings_keep_yandex_with_the_relocated_morphe_settings(self):
+        fixture = MODULE_PATH.parent / "fixtures/Settings-dev2509-conflict.txt"
+        conflict = textwrap.dedent(fixture.read_text(encoding="utf-8"))
+        ours, theirs = re.fullmatch(
+            r"(?ms)^<<<<<<< [^\n]+\n(.*?)^=======\n(.*?)^>>>>>>> [^\n]+\n", conflict
+        ).groups()
+        dual = ours[ours.index("    // Dual VoT - Yandex engine."):ours.index("\n    // Ghost mode")]
+        self.assertIn("DUAL_VOT_YANDEX_ENABLED", dual)
+        self.assertIn("DUAL_VOT_YANDEX_OAUTH_TOKEN", dual)
+        self.assertIn("PLAYER_OVERLAY_OPACITY", theirs)
+        prefix = "class Settings {\n"
+        moved = "    // Ghost mode (General)\n\n    // Voice over translation (Video)\n"
+        anchor = (
+            '    public static final BooleanSetting VOT_HIDE_EXPORT_WARNING = '
+            'new BooleanSetting("morphe_vot_hide_export_warning", FALSE, false, false);\n'
+        )
+        suffix = "\n    // Migration\n}\n"
+        source = prefix + conflict + moved + anchor + suffix
+        path = sync_upstream.DEV148_SETTINGS_PATH
+        blobs = sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS
+        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+              mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
+              mock.patch.object(sync_upstream, "ROOT") as root,
+              mock.patch.object(sync_upstream, "run") as run):
+            destination = root.__truediv__.return_value
+            destination.read_text.return_value = source
+            sync_upstream.resolve_dev2509_settings_conflict()
+            destination.write_text.assert_called_once_with(
+                prefix + theirs + moved + anchor + "\n" + dual + suffix,
+                encoding="utf-8", newline="",
+            )
+            run.assert_called_once_with("git", "add", "--", path)
+
+        for invalid in (
+            source.replace("PLAYER_OVERLAY_OPACITY", "UNKNOWN_OVERLAY_OPACITY"),
+            source.replace(anchor, ""),
+            source.replace(anchor, anchor * 2),
+            source + conflict,
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                sync_upstream.merge_dev2509_settings_conflict(invalid)
+
     def test_dev237_streaming_keeps_dual_clients_without_obsolete_web_skip(self):
         conflict = (MODULE_PATH.parent / "fixtures/StreamingDataRequest-dev237-conflicts.txt").read_text(
             encoding="utf-8"
@@ -795,6 +837,8 @@ class SyncUpstreamTests(unittest.TestCase):
              sync_upstream.DEV2412_PLAYER_OVERLAY_PATH, sync_upstream.resolve_dev2412_player_overlay_conflict),
             (sync_upstream.STREAMING_DATA_REQUEST_DEV2411_CONFLICT_BLOBS,
              sync_upstream.STREAMING_DATA_REQUEST_PATH, sync_upstream.resolve_streaming_data_request_conflict),
+            (sync_upstream.DEV2509_SETTINGS_CONFLICT_BLOBS,
+             sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2509_settings_conflict),
             (sync_upstream.DEV2411_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.resolve_dev2411_settings_conflict),
             (sync_upstream.DEV2411_ARRAYS_CONFLICT_BLOBS,
