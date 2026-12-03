@@ -9,6 +9,7 @@ package app.morphe.patches.music.video.effects
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
+import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addMethod
 import app.morphe.patches.music.interaction.downloads.MenuItemClickFingerprint
 import app.morphe.patches.music.misc.extension.sharedExtensionPatch
@@ -22,7 +23,6 @@ import app.morphe.patches.shared.misc.fix.proto.parseByteArrayMethodRef
 import app.morphe.patches.shared.misc.fix.proto.protoDefaultInstanceFingerprint
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.videoeffects.videoEffectsPatch
-import app.morphe.util.addInstructionsAtControlFlowLabel
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
@@ -44,10 +44,10 @@ val videoEffectsPatch = videoEffectsPatch(
 
         compatibleWith(COMPATIBILITY_YOUTUBE_MUSIC)
     },
-    preferenceScreen = PreferenceScreen.VIDEO,
+    preferenceScreen = PreferenceScreen.VIDEO_PICTURE,
     hookVideoId = ::musicVideoIdHook,
     executeBlock = {
-        PreferenceScreen.VIDEO.addPreferences(
+        PreferenceScreen.VIDEO_PICTURE.addPreferences(
             SwitchPreference("morphe_music_video_effect_menu", titleKey = "morphe_show_video_effect_menu_title", summary = true)
         )
 

@@ -7,7 +7,7 @@
 
 package app.morphe.patches.youtube.interaction.feedactions
 
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addPatchInterface
@@ -61,7 +61,7 @@ internal val feedVideoActionsHookPatch = patch(
 
         // The touches of the root host decide the long press and the Watch later button.
         // When the extension handles the touch, it is not given to the children.
-        FeedComponentHostTouchFingerprint.method.addInstructionsWithLabels(
+        FeedComponentHostTouchFingerprint.method.addInstructions(
             0,
             """
                 invoke-static { p0, p1 }, $EXTENSION_CLASS->onComponentHostTouch(Lcom/facebook/litho/ComponentHost;Landroid/view/MotionEvent;)Z
@@ -97,9 +97,12 @@ val feedVideoActionsPatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     execute {
-        PreferenceScreen.FEED.addPreferences(
-            SwitchPreference("morphe_feed_long_press_menu", summary = true),
-            SwitchPreference("morphe_feed_watch_later_button", summary = true),
+        PreferenceScreen.FEED_VIDEO_MENU.addPreferences(
+            SwitchPreference("morphe_feed_long_press_menu", summary = true)
+        )
+
+        PreferenceScreen.FEED_THUMBNAILS.addPreferences(
+            SwitchPreference("morphe_feed_watch_later_button", summary = true)
         )
 
         // The root host of each video is found by the layout hook of feedVideoCardsHookPatch,
