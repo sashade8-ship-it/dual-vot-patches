@@ -253,6 +253,24 @@ class SyncUpstreamTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
                 sync_upstream.merge_dev2509_settings_conflict(invalid, dev9_sides)
 
+    def test_yandex_oauth_dialog_migration_requires_both_reviewed_blobs(self):
+        new_dialog = "423ff86e619085f567f21556a1cbc947500ae347"
+        old_preference = "c22d2b486d1674dbffe856bd410d5c521719543a"
+        patch = ".github/scripts/migrations/yandex-oauth-custom-dialog-builder.patch"
+        for blobs, should_apply in (
+            ((new_dialog, old_preference), True),
+            (("0" * 40, old_preference), False),
+            ((new_dialog, "0" * 40), False),
+        ):
+            with (self.subTest(blobs=blobs),
+                  mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
+                  mock.patch.object(sync_upstream, "run") as run):
+                sync_upstream.migrate_yandex_oauth_dialogs()
+                if should_apply:
+                    run.assert_called_once_with("git", "apply", "--index", patch)
+                else:
+                    run.assert_not_called()
+
     def test_dev237_streaming_keeps_dual_clients_without_obsolete_web_skip(self):
         conflict = (MODULE_PATH.parent / "fixtures/StreamingDataRequest-dev237-conflicts.txt").read_text(
             encoding="utf-8"

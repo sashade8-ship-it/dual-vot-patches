@@ -1669,6 +1669,22 @@ def resolve_dev2509_settings_conflict() -> None:
     run("git", "add", "--", path)
 
 
+def migrate_yandex_oauth_dialogs() -> None:
+    """Update the reviewed Yandex caller when Morphe replaces create() with Builder."""
+    dialog = (
+        "extensions/shared/library/src/main/java/app/morphe/extension/shared/ui/CustomDialog.java"
+    )
+    preference = (
+        "extensions/youtube/src/main/java/app/morphe/extension/youtube/settings/"
+        "preference/YandexVotOAuthPreference.java"
+    )
+    if output_of("git", "rev-parse", f"HEAD:{dialog}") != "423ff86e619085f567f21556a1cbc947500ae347":
+        return
+    if output_of("git", "rev-parse", f"HEAD:{preference}") != "c22d2b486d1674dbffe856bd410d5c521719543a":
+        return
+    run("git", "apply", "--index", ".github/scripts/migrations/yandex-oauth-custom-dialog-builder.patch")
+
+
 def resolve_youtube_junit_conflict() -> None:
     """Accept only the verified dev.9 switch to the same JUnit catalog dependency."""
     path = "extensions/youtube/build.gradle.kts"
@@ -2360,6 +2376,7 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
 
     upstream_changelog = output_of("git", "show", f"{upstream_tag}:CHANGELOG.md")
     merge_ref(upstream_tag, project_preference="ours", label=f"Morphe {upstream_version}")
+    migrate_yandex_oauth_dialogs()
 
     # The Dual VoT revision identifies our feature set, not the Morphe base.
     # Preserve it when only upstream Morphe changes, and keep stable/dev on the
