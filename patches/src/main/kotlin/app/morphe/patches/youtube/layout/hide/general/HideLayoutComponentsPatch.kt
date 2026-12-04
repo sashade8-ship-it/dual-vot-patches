@@ -392,7 +392,6 @@ val hideLayoutComponentsPatch = patch(
                     SwitchPreference("morphe_hide_community_button"),
                     SwitchPreference("morphe_hide_join_button"),
                     SwitchPreference("morphe_hide_links_preview", summary = true),
-                    SwitchPreference("morphe_hide_members_only_chip", summary = true),
                     SwitchPreference("morphe_hide_members_shelf", summary = true),
                     SwitchPreference("morphe_hide_posts_shelf"),
                     SwitchPreference("morphe_hide_store_button"),
@@ -432,6 +431,7 @@ val hideLayoutComponentsPatch = patch(
             SwitchPreference("morphe_hide_invite_to_message_card", summary = true),
             SwitchPreference("morphe_hide_latest_videos_button", summary = true),
             SwitchPreference("morphe_hide_live_streams", summary = true),
+            SwitchPreference("morphe_hide_members_only_videos", summary = true),
             SwitchPreference("morphe_hide_mix_playlists"),
             SwitchPreference("morphe_hide_movies_section"),
             SwitchPreference("morphe_hide_notifications_menu_header", summary = true),
@@ -621,8 +621,10 @@ val hideLayoutComponentsPatch = patch(
                     """
                 )
 
+                // Some app targets jump directly to the return. Insert at the
+                // control flow label so the branches run the helper as well.
                 findInstructionIndicesReversedOrThrow(Opcode.RETURN_VOID).forEach { index ->
-                    addInstruction(
+                    addInstructionsAtControlFlowLabel(
                         index,
                         "invoke-direct/range { p0 .. p0 }, $helperMethod"
                     )
@@ -1155,6 +1157,25 @@ val hideLayoutComponentsPatch = patch(
                     """
                         invoke-static/range { v$itemsRegister .. v$itemsRegister }, $LAYOUT_COMPONENTS_FILTER->hideFlyoutMenuItems(Ljava/lang/Iterable;)Ljava/lang/Iterable;
                         move-result-object v$itemsRegister
+                    """
+                )
+            }
+        }
+
+        // The placeholder of a conditional item, such as the download item, is not filtered,
+        // otherwise the menu leaves it out and never shows the items it is replaced with in the background,
+        // such as the items of a downloaded video. The items it is replaced with are filtered instead.
+        ConditionalMenuItemResolvedFingerprint.let {
+            it.method.apply {
+                val streamIndex = it.instructionMatches.first().index
+                val itemsRegister = getInstruction<FiveRegisterInstruction>(streamIndex).registerC
+
+                addInstructions(
+                    streamIndex,
+                    """
+                        invoke-static/range { v$itemsRegister .. v$itemsRegister }, $LAYOUT_COMPONENTS_FILTER->hideFlyoutMenuItems(Ljava/lang/Iterable;)Ljava/lang/Iterable;
+                        move-result-object v$itemsRegister
+                        check-cast v$itemsRegister, Ljava/util/Collection;
                     """
                 )
             }
