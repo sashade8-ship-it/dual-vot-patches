@@ -2642,6 +2642,38 @@ def publish(input_dir: Path, repository: str) -> None:
         raise
 
 
+def preview(channel: str, output_dir: Path, repository: str) -> None:
+    """Build the proposed controller and latest upstream tag without publishing."""
+    controller = output_of("git", "rev-parse", "HEAD")
+    branch = "main" if channel == "stable" else "dev"
+    configure_git_identity()
+    ensure_upstream_remote()
+    checkout_channel(branch)
+
+    version = bundle_version_from_git(f"upstream/{branch}")
+    validate_version(version)
+    tag = f"refs/tags/v{version}"
+    if run("git", "show-ref", "--verify", "--quiet", tag, check=False).returncode:
+        raise SyncError(f"Upstream release tag v{version} does not exist")
+    merge_ref(controller, "theirs" if channel == "stable" else "ours",
+              "the proposed Dual VoT controller", controller_preference="theirs")
+    merge_ref(tag, "ours", f"Morphe {version}")
+    migrate_yandex_oauth_dialogs()
+
+    revision = dualvot_revision(bundle_version_from_git("HEAD"))
+    candidate_version = f"{version}-dualvot.{format_dualvot_revision(revision)}"
+    validate_version(candidate_version)
+    set_gradle_version(candidate_version)
+    update_bundle_metadata(candidate_version, release_notes(candidate_version, version, channel))
+    build_and_generate(repository, branch)
+    artifact = validate_candidate(candidate_version)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(artifact, output_dir / artifact.name)
+    (output_dir / "SHA256SUMS").write_text(
+        f"{hashlib.sha256(artifact.read_bytes()).hexdigest()}  {artifact.name}\n", encoding="utf-8"
+    )
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -2661,6 +2693,11 @@ def parse_args() -> argparse.Namespace:
         default=os.environ.get("GITHUB_REPOSITORY", PROJECT_REPOSITORY),
     )
 
+    preview_parser = subparsers.add_parser("preview")
+    preview_parser.add_argument("--channel", choices=("stable", "dev"), required=True)
+    preview_parser.add_argument("--output-dir", type=Path, required=True)
+    preview_parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", PROJECT_REPOSITORY))
+
     return parser.parse_args()
 
 
@@ -2669,6 +2706,8 @@ def main() -> int:
     try:
         if args.command == "prepare":
             prepare(args.channel, args.output_dir.resolve(), args.repository)
+        elif args.command == "preview":
+            preview(args.channel, args.output_dir.resolve(), args.repository)
         else:
             publish(args.input_dir.resolve(), args.repository)
     except SyncError as error:
