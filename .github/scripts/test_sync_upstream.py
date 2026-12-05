@@ -938,6 +938,32 @@ class SyncUpstreamTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
                 merge(invalid)
 
+    def test_dev2601_isolation_transition_requires_reviewed_inputs_and_relocated_file(self):
+        for path, (known, relocated) in sync_upstream.DEV2601_ISOLATION_CONFLICTS.items():
+            cases = (
+                (known, (0, 0), True),
+                (("unknown", known[1], known[2]), (), False),
+                ((known[0], "unknown", known[2]), (), False),
+                ((known[0], known[1], "unknown"), (), False),
+                (known, (1,), False),
+                (known, (0, 1), False),
+            )
+            for blobs, codes, accepted in cases:
+                with (
+                    self.subTest(path=path, blobs=blobs, codes=codes),
+                    mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+                    mock.patch.object(sync_upstream, "output_of", side_effect=blobs),
+                    mock.patch.object(sync_upstream, "run",
+                                      side_effect=[mock.Mock(returncode=code) for code in codes]) as run,
+                    mock.patch.object(sync_upstream, "restore_path_from") as restore,
+                ):
+                    sync_upstream.resolve_dev2601_isolation_transition()
+                    if accepted:
+                        run.assert_any_call("git", "cat-file", "-e", f"MERGE_HEAD:{relocated}", check=False)
+                        restore.assert_called_once_with(sync_upstream.DEV2601_ISOLATION_UPSTREAM, path)
+                    else:
+                        restore.assert_not_called()
+
     def test_stable200_test_dependencies_keep_both_test_only_libraries(self):
         ours = (
             '    // Legacy event fixtures only; never package Kotlin into the Java-only extension.\n'

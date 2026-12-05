@@ -1784,6 +1784,46 @@ DEV2601_TEST_DEPENDENCY_BLOBS = (
     "0874f65a1dd00d678e62a178328f581b5dcc4e30",
 )
 
+# One-time stable -> dev transition when dev.1 has already received the hotfix
+# and stable first removes the old inline fixture and translations.
+DEV2601_ISOLATION_UPSTREAM = "1b99d6f44490bb3e2cf54c075aece54d6bc5f665"
+DEV2601_ISOLATION_CONFLICTS = {
+    "extensions/youtube/build.gradle.kts": (
+        ("82256ad90088d9b73669afa265fb070177bb76b7",
+         "6c846190675b5519e1f9395a6c8ba8d78ed12ef2",
+         "eef5a886ce7b383fd167340478af5bf4d21908f1"),
+        "tools/dual-vot-player-tests/build.gradle.kts",
+    ),
+    "patches/src/main/resources/addresources/values/youtube/strings.xml": (
+        ("857242e07c10ba1468911620986f374da68a4f46",
+         "cdfc6ffadbd7811b0b6910c22e8e1d229fc248de",
+         "fbdd8b4388639bdd5e2b941046e03698a349f376"),
+        "patches/src/main/resources/addresources/values/dualvot-youtube/strings.xml",
+    ),
+    "patches/src/main/resources/addresources/values-ru-rRU/youtube/strings.xml": (
+        ("839971675a6529140184ce0895a2998063af9f8f",
+         "151c39a81aa4a1c9e34bd05e52f6c3e2bc0bdf01",
+         "d0b8576e7228c0881591ebda981f91f5af150318"),
+        "patches/src/main/resources/addresources/values-ru-rRU/dualvot-youtube/strings.xml",
+    ),
+}
+
+
+def resolve_dev2601_isolation_transition() -> None:
+    for path in unresolved_paths():
+        if path not in DEV2601_ISOLATION_CONFLICTS:
+            continue
+        expected, relocated = DEV2601_ISOLATION_CONFLICTS[path]
+        blobs = tuple(output_of("git", "rev-parse", f":{stage}:{path}") for stage in (1, 2, 3))
+        if blobs != expected:
+            continue
+        if run("git", "merge-base", "--is-ancestor", DEV2601_ISOLATION_UPSTREAM, "HEAD",
+               check=False).returncode:
+            continue
+        if run("git", "cat-file", "-e", f"MERGE_HEAD:{relocated}", check=False).returncode:
+            continue
+        restore_path_from(DEV2601_ISOLATION_UPSTREAM, path)
+
 
 def merge_dev2601_test_dependencies(source: str) -> str:
     # Morphe moved its libraries to providedByOtherExtensions. Keep only the
@@ -1967,6 +2007,8 @@ def merge_ref(
     for path in UPSTREAM_FILES_REMOVED_FROM_DERIVATIVE:
         run("git", "rm", "-rf", "--ignore-unmatch", "--", path)
 
+    if controller_preference == "theirs":
+        resolve_dev2601_isolation_transition()
     resolve_dual_yandex_string_conflicts()
     resolve_dual_yandex_arrays_conflict()
     resolve_addon_compatibility_conflicts()
