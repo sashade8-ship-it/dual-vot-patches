@@ -30,6 +30,9 @@ jobs:
       - name: Test upstream automation
         run: python .github/scripts/test_sync_upstream.py
 
+      - name: Test Dual VoT settings and resource isolation
+        run: python .github/scripts/test_dual_vot_isolation.py
+
       - name: Test Yandex player event compatibility
         run: ./gradlew -p tools/dual-vot-player-tests test --no-daemon
 

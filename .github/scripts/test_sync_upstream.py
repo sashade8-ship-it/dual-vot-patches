@@ -1103,7 +1103,8 @@ class SyncUpstreamTests(unittest.TestCase):
     def test_prepare_build_runs_kotlin_free_event_compatibility_tests(self):
         with mock.patch.object(sync_upstream, "run") as run, mock.patch.object(sync_upstream, "gradle_environment", return_value={}):
             sync_upstream.build_and_generate("owner/repo", "dev")
-        jvm, android, readme = (call.args for call in run.call_args_list)
+        isolation, jvm, android, readme = (call.args for call in run.call_args_list)
+        self.assertEqual(isolation, (sys.executable, ".github/scripts/test_dual_vot_isolation.py"))
         self.assertEqual(jvm[1:], ("-p", "tools/dual-vot-player-tests", "test", "--no-daemon"))
         self.assertIn(":patches:buildAndroid", android)
         self.assertIn("generatePatchesList", android)
