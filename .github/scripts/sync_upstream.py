@@ -1778,6 +1778,22 @@ DEV210_TEST_DEPENDENCY_BLOBS = (
     "aa572e43fe407c0745bc3f1939056706ad991b8d",
 )
 
+DEV2601_TEST_DEPENDENCY_BLOBS = (
+    "eef5a886ce7b383fd167340478af5bf4d21908f1",
+    "82256ad90088d9b73669afa265fb070177bb76b7",
+    "0874f65a1dd00d678e62a178328f581b5dcc4e30",
+)
+
+
+def merge_dev2601_test_dependencies(source: str) -> str:
+    # Morphe moved its libraries to providedByOtherExtensions. Keep only the
+    # two Dual VoT lines from the old declarations, leaving that move intact.
+    return merge_reviewed_source_conflict(
+        source,
+        "b966db8a9bfc3af78fa226e2660326082e33bc612e2b26127e8476f45e1a9e04",
+        lambda ours, theirs: "".join(ours.splitlines(keepends=True)[:2]),
+    )
+
 
 def merge_dev210_test_dependencies(source: str) -> str:
     """Use upstream's JSON alias while retaining the test-only legacy fixtures."""
@@ -1822,11 +1838,14 @@ def resolve_stable200_test_dependencies() -> None:
     if path not in unresolved_paths():
         return
     blobs = tuple(output_of("git", "rev-parse", f":{stage}:{path}") for stage in (1, 2, 3))
-    if blobs not in (STABLE200_TEST_DEPENDENCY_BLOBS, DEV210_TEST_DEPENDENCY_BLOBS):
+    merge_known = {
+        STABLE200_TEST_DEPENDENCY_BLOBS: merge_stable200_test_dependencies,
+        DEV210_TEST_DEPENDENCY_BLOBS: merge_dev210_test_dependencies,
+        DEV2601_TEST_DEPENDENCY_BLOBS: merge_dev2601_test_dependencies,
+    }.get(blobs)
+    if merge_known is None:
         return
     destination = ROOT / path
-    merge_known = (merge_dev210_test_dependencies if blobs == DEV210_TEST_DEPENDENCY_BLOBS
-                   else merge_stable200_test_dependencies)
     merged = merge_known(destination.read_text(encoding="utf-8"))
     destination.write_text(merged, encoding="utf-8", newline="")
     run("git", "add", "--", path)

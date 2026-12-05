@@ -900,6 +900,8 @@ class SyncUpstreamTests(unittest.TestCase):
              sync_upstream.STREAMING_DATA_REQUEST_PATH, sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.DEV210_TEST_DEPENDENCY_BLOBS,
              'extensions/youtube/build.gradle.kts', sync_upstream.resolve_stable200_test_dependencies),
+            (sync_upstream.DEV2601_TEST_DEPENDENCY_BLOBS,
+             'extensions/youtube/build.gradle.kts', sync_upstream.resolve_stable200_test_dependencies),
             (sync_upstream.DEV210_ARRAYS_CONFLICT_BLOBS,
              sync_upstream.DUAL_YANDEX_ARRAYS_PATH, sync_upstream.resolve_dual_yandex_arrays_conflict),
         )
@@ -913,6 +915,28 @@ class SyncUpstreamTests(unittest.TestCase):
                       mock.patch.object(sync_upstream, 'run') as run):
                     resolver()
                     run.assert_not_called()
+
+    def test_dev2601_keeps_test_only_fixture_and_new_upstream_configuration(self):
+        fixture = (
+            '    // Legacy event fixtures only; never package Kotlin into the Java-only extension.\n'
+            '    testImplementation("org.jetbrains.kotlin:kotlin-stdlib:2.4.0")\n'
+        )
+        conflict = (
+            '<<<<<<< HEAD\n' + fixture +
+            '    testImplementation(libs.morphe.extensions.library)\n'
+            '    testImplementation(project(":extensions:shared:library"))\n'
+            '    testImplementation(project(":extensions:shared-youtube:library"))\n'
+            '=======\n'
+            '>>>>>>> v2.6.0-dev.1\n'
+        )
+        before = '    implementation(libs.libass.jni)\n'
+        after = '    providedByOtherExtensions(libs.protobuf.javalite)\n'
+        merge = sync_upstream.merge_dev2601_test_dependencies
+        self.assertEqual(merge(before + conflict + after), before + fixture + after)
+        for invalid in (conflict.replace('2.4.0', 'unknown'), conflict + conflict,
+                        conflict.replace('=======\n', '=======\nnew upstream line\n')):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                merge(invalid)
 
     def test_stable200_test_dependencies_keep_both_test_only_libraries(self):
         ours = (
