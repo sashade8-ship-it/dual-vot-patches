@@ -1,0 +1,36 @@
+name: Test the exact Dev hotfix
+
+on:
+  push:
+    branches:
+      - codex/dev1-hotfix-build
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  build:
+    name: Build the Morphe 2.6.0-dev.1 hotfix
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test the hotfix controller
+        run: python .github/scripts/test_sync_upstream.py
+      - name: Build and test the Dev MPP
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew :patches:buildAndroid :extensions:youtube:testDebugUnitTest --tests '*YandexPlayerEventsTest' --no-daemon
+      - uses: actions/upload-artifact@v7
+        with:
+          archive: false
+          path: patches/build/libs/patches-2.6.0-dev.1-dualvot.8.5.4.mpp
+          if-no-files-found: error
