@@ -1,9 +1,11 @@
 import importlib.util
 import hashlib
 import io
+import json
 import re
 import struct
 import sys
+import tempfile
 import textwrap
 import unittest
 import zipfile
@@ -1129,7 +1131,8 @@ class SyncUpstreamTests(unittest.TestCase):
     def test_prepare_build_runs_kotlin_free_event_compatibility_tests(self):
         with mock.patch.object(sync_upstream, "run") as run, mock.patch.object(sync_upstream, "gradle_environment", return_value={}):
             sync_upstream.build_and_generate("owner/repo", "dev")
-        isolation, jvm, android, readme = (call.args for call in run.call_args_list)
+        controller, isolation, jvm, android, readme = (call.args for call in run.call_args_list)
+        self.assertEqual(controller, (sys.executable, ".github/scripts/test_sync_upstream.py"))
         self.assertEqual(isolation, (sys.executable, ".github/scripts/test_dual_vot_isolation.py"))
         self.assertEqual(jvm[1:], ("-p", "tools/dual-vot-player-tests", "test", "--no-daemon"))
         self.assertIn(":patches:buildAndroid", android)
@@ -1752,7 +1755,11 @@ class SyncUpstreamTests(unittest.TestCase):
         workflow = (
             MODULE_PATH.parents[1] / "workflows" / "upstream_sync_channel.yml"
         ).read_text(encoding="utf-8")
-        self.assertEqual(workflow.count("ref: main"), 2)
+        self.assertEqual(workflow.count("ref: main"), 1)
+        self.assertIn("controller-sha: ${{ steps.controller.outputs.commit }}", workflow)
+        self.assertIn("ref: ${{ needs.prepare.outputs.controller-sha }}", workflow)
+        self.assertIn("artifact-ids: ${{ needs.prepare.outputs.artifact-id }}", workflow)
+        self.assertIn("dual-vot-upstream-publish-${{ inputs.channel }}", workflow)
         self.assertNotIn(
             "ref: ${{ inputs.channel == 'stable' && 'main' || 'dev' }}",
             workflow,
@@ -1861,6 +1868,80 @@ Older Dual update.
         self.assertEqual(parsed["Name"], "Dual VoT Patches")
         self.assertEqual(parsed["Description"], "Google and Yandex voice-over translation")
         self.assertEqual(parsed["Version"], "1.38.0-dualvot.1")
+
+    def test_plan_rejects_retargeting_and_foreign_paths(self):
+        version = "2.6.0-dev.1-dualvot.8.5.4"
+        plan = dict(channel="dev", branch="dev", upstream_version="2.6.0-dev.1",
+                    version=version, commit="1" * 40, release=True, tag=f"v{version}",
+                    artifact_name=f"patches-{version}.mpp", artifact_sha256="2" * 64,
+                    release_title=None, release_notes=None)
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            (directory / "plan.json").write_text(json.dumps(plan), encoding="utf-8")
+            self.assertEqual(sync_upstream.load_plan(directory).version, version)
+            for change in (dict(branch="main"), dict(tag="v0.0.0"),
+                           dict(artifact_name="../secret"), dict(artifact_sha256="bad"),
+                           dict(release=False), dict(release="false"), dict(commit=2),
+                           dict(upstream_version="2.5.0")):
+                with self.subTest(change=change):
+                    (directory / "plan.json").write_text(json.dumps(plan | change), encoding="utf-8")
+                    with self.assertRaises(sync_upstream.SyncError):
+                        sync_upstream.load_plan(directory)
+
+    def test_dev_defers_an_unpublished_shared_stable_base(self):
+        with (
+            tempfile.TemporaryDirectory() as temp,
+            mock.patch.object(sync_upstream, "configure_git_identity"),
+            mock.patch.object(sync_upstream, "ensure_upstream_remote"),
+            mock.patch.object(sync_upstream, "checkout_channel"),
+            mock.patch.object(sync_upstream, "run", return_value=mock.Mock(returncode=0)),
+            mock.patch.object(sync_upstream, "bundle_version_from_git",
+                              side_effect=["2.6.0", "2.5.0-dualvot.8.5.4", "2.5.0-dualvot.8.5.4", "2.6.0"]),
+            mock.patch.object(sync_upstream, "write_github_output") as output,
+            mock.patch.object(sync_upstream, "merge_ref") as merge,
+        ):
+            sync_upstream.prepare("dev", Path(temp), "owner/repo")
+            self.assertEqual(output.call_args_list, [mock.call("updated", "false"), mock.call("deferred", "true")])
+            merge.assert_not_called()
+
+    def test_failed_publish_preserves_release_when_ref_state_is_unknown(self):
+        version = "2.6.0-dev.1-dualvot.8.5.4"
+        package = b"fixture"
+        plan = sync_upstream.ReleasePlan(
+            "dev", "dev", "2.6.0-dev.1", version, "1" * 40, True, f"v{version}",
+            f"patches-{version}.mpp", hashlib.sha256(package).hexdigest(), None, None,
+        )
+        for fetch_code, contains_code, expected_cleanup, expected_success in (
+            (1, 0, False, False), (0, 0, False, True), (0, 1, True, False), (0, 128, False, False)
+        ):
+            def execute(*args, **kwargs):
+                if args[:2] == ("git", "push") and args[-1].endswith(":refs/heads/dev"):
+                    raise sync_upstream.SyncError("lost push response")
+                if args[:3] == ("git", "fetch", "--no-tags") and kwargs.get("check") is False:
+                    return mock.Mock(returncode=fetch_code)
+                if args[:3] == ("git", "merge-base", "--is-ancestor") and args[3].endswith("/candidate"):
+                    return mock.Mock(returncode=contains_code)
+                if args[:3] in (("gh", "release", "view"), ("git", "ls-remote", "--exit-code")):
+                    return mock.Mock(returncode=1)
+                return mock.Mock(returncode=0)
+
+            with (
+                self.subTest(fetch=fetch_code, ancestry=contains_code),
+                tempfile.TemporaryDirectory() as temp,
+                mock.patch.object(sync_upstream, "configure_git_identity"),
+                mock.patch.object(sync_upstream, "load_plan", return_value=plan),
+                mock.patch.object(sync_upstream, "output_of", return_value=plan.commit),
+                mock.patch.object(sync_upstream, "run", side_effect=execute),
+                mock.patch.object(sync_upstream, "cleanup_release") as cleanup,
+            ):
+                directory = Path(temp)
+                (directory / plan.artifact_name).write_bytes(package)
+                if expected_success:
+                    sync_upstream.publish(directory, "owner/repo")
+                else:
+                    with self.assertRaisesRegex(sync_upstream.SyncError, "lost push response"):
+                        sync_upstream.publish(directory, "owner/repo")
+                self.assertEqual(cleanup.called, expected_cleanup)
 
     def test_publish_configures_git_identity_before_loading_plan(self):
         events = []

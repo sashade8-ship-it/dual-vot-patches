@@ -102,6 +102,21 @@ class DualVoTIsolationTests(unittest.TestCase):
                     if label.text.startswith("@string/"):
                         self.assertIn(label.text.removeprefix("@string/"), strings)
 
+    def test_direct_stream_policy_remains_independent_of_playback(self):
+        requests = ROOT / (
+            "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/spoof/requests"
+        )
+        order = (requests / "DirectStreamClients.java").read_text(encoding="utf-8")
+        self.assertEqual(re.findall(r"ClientType\.([A-Z0-9_]+)", order),
+                         ["TV_SIMPLY", "TV_DASH", "VISIONOS_1_03"])
+        streaming = (requests / "StreamingDataRequest.java").read_text(encoding="utf-8")
+        request = streaming.split("public static StreamingDataRequest fetchDirectStreamRequest(", 1)[1]
+        request = request.split("\n    }", 1)[0]
+        self.assertIn("DirectStreamClients.ORDER, false, true", request)
+        self.assertNotIn("cache.", request)
+        self.assertIn("if (!isDownload && !directStreamsOnly) passFetchGate", streaming)
+        self.assertIn("if (!isDownload && !directStreamsOnly)", streaming)
+
 
 if __name__ == "__main__":
     unittest.main()

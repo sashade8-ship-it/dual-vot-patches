@@ -2209,6 +2209,7 @@ def gradle_environment() -> dict[str, str]:
 
 def build_and_generate(repository: str, branch: str) -> None:
     gradlew = "gradlew.bat" if os.name == "nt" else "./gradlew"
+    run(sys.executable, ".github/scripts/test_sync_upstream.py")
     run(sys.executable, ".github/scripts/test_dual_vot_isolation.py")
     run(gradlew, "-p", "tools/dual-vot-player-tests", "test", "--no-daemon")
     run(
@@ -2263,6 +2264,17 @@ def validate_candidate(version: str) -> Path:
         raise SyncError(f"Missing or truncated Android patch bundle: {artifact}")
 
     with zipfile.ZipFile(artifact) as archive:
+        bad_entry = archive.testzip()
+        if bad_entry is not None:
+            raise SyncError(f"Corrupted patch bundle entry: {bad_entry}")
+        expected_licenses = {
+            "license/MORPHE_BRANDING.TXT",
+            "license/MORPHE_LICENSE.TXT",
+            "license/MORPHE_LICENSE_NOTICE.TXT",
+        }
+        missing_licenses = expected_licenses.difference(archive.namelist())
+        if missing_licenses:
+            raise SyncError("Patch bundle is missing licenses: " + ", ".join(sorted(missing_licenses)))
         try:
             manifest_raw = archive.read("META-INF/MANIFEST.MF").decode("utf-8")
         except KeyError as error:
@@ -2385,6 +2397,13 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
         stable_version = bundle_version_from_git("origin/main")
         revision = max(revision, dualvot_revision(stable_version))
         stable_base = upstream_base(stable_version)
+        if upstream_version != stable_base and upstream_version == bundle_version_from_git("upstream/main"):
+            # The two Morphe channels point to the same yet unpublished stable base.
+            # Wait for the shared MPP instead of racing Stable with a duplicate tag.
+            print(f"Dev shares unpublished Stable base {upstream_version}; deferring", flush=True)
+            write_github_output("updated", "false")
+            write_github_output("deferred", "true")
+            return
         dev_matches_stable = upstream_version == stable_base
         branch_changed |= merge_ref(
             "origin/main",
@@ -2531,23 +2550,49 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
 
 
 def load_plan(input_dir: Path) -> ReleasePlan:
-    raw = json.loads((input_dir / "plan.json").read_text(encoding="utf-8"))
+    try:
+        raw = json.loads((input_dir / "plan.json").read_text(encoding="utf-8"))
+        plan = ReleasePlan(**raw)
+    except (OSError, ValueError, TypeError) as error:
+        raise SyncError("Cannot read the prepared release plan") from error
     allowed = {"stable", "dev"}
-    if raw.get("channel") not in allowed:
+    if not isinstance(plan.channel, str) or plan.channel not in allowed:
         raise SyncError("Invalid channel in release plan")
-    expected_branch = "main" if raw["channel"] == "stable" else "dev"
-    if raw.get("branch") != expected_branch:
+    expected_branch = "main" if plan.channel == "stable" else "dev"
+    if plan.branch != expected_branch:
         raise SyncError("Release plan branch does not match channel")
-    validate_version(str(raw.get("upstream_version", "")))
-    validate_version(str(raw.get("version", "")))
-    commit = str(raw.get("commit", ""))
-    if not re.fullmatch(r"[0-9a-f]{40}", commit):
+    if not all(isinstance(value, str) for value in (plan.upstream_version, plan.version, plan.commit)):
+        raise SyncError("Invalid version or commit type in release plan")
+    validate_version(plan.upstream_version)
+    validate_version(plan.version)
+    if not re.fullmatch(r"[0-9a-f]{40}", plan.commit):
         raise SyncError("Invalid commit in release plan")
-    return ReleasePlan(**raw)
+    if type(plan.release) is not bool:
+        raise SyncError("Invalid release flag in release plan")
+    if plan.release:
+        if (upstream_base(plan.version) != plan.upstream_version
+                or plan.tag != f"v{plan.version}"
+                or plan.artifact_name != f"patches-{plan.version}.mpp"
+                or not isinstance(plan.artifact_sha256, str)
+                or not re.fullmatch(r"[0-9a-f]{64}", plan.artifact_sha256)):
+            raise SyncError("Inconsistent version, tag, artifact name or digest in release plan")
+    elif any(value is not None for value in (plan.tag, plan.artifact_name, plan.artifact_sha256,
+                                              plan.release_title, plan.release_notes)):
+        raise SyncError("Branch-only plan includes release data")
+    if any(value is not None and not isinstance(value, str)
+           for value in (plan.release_title, plan.release_notes)):
+        raise SyncError("Invalid release title or notes in release plan")
+    return plan
 
 
 def cleanup_release(repository: str, tag: str) -> None:
-    run(
+    ref = f"refs/tags/{tag}"
+    local_tag = output_of("git", "rev-parse", ref)
+    remote = run("git", "ls-remote", "--refs", "origin", ref, check=False, capture=True)
+    if remote.returncode != 0 or remote.stdout.strip() != f"{local_tag}\t{ref}":
+        print(f"Could not confirm ownership of {ref}; leaving the release intact", flush=True)
+        return
+    deleted = run(
         "gh",
         "release",
         "delete",
@@ -2555,10 +2600,10 @@ def cleanup_release(repository: str, tag: str) -> None:
         "--repo",
         repository,
         "--yes",
-        "--cleanup-tag",
         check=False,
     )
-    run("git", "push", "origin", f":refs/tags/{tag}", check=False)
+    if deleted.returncode == 0:
+        run("git", "push", f"--force-with-lease={ref}:{local_tag}", "origin", f":{ref}", check=False)
 
 
 def publish(input_dir: Path, repository: str) -> None:
@@ -2634,11 +2679,21 @@ def publish(input_dir: Path, repository: str) -> None:
     else:
         release_command.append("--latest")
 
+    # A failed API request can still have created the release. Preserve it for
+    # reconciliation unless this invocation knows that the create succeeded.
+    run(*release_command)
     try:
-        run(*release_command)
         run("git", "push", "origin", f"{candidate_ref}:refs/heads/{plan.branch}")
     except Exception:
-        cleanup_release(repository, plan.tag)
+        fetched = run("git", "fetch", "--no-tags", "origin", plan.branch, check=False)
+        if fetched.returncode == 0:
+            contains_candidate = run("git", "merge-base", "--is-ancestor", candidate_ref,
+                                     f"origin/{plan.branch}", check=False)
+            if contains_candidate.returncode == 0:
+                # The ref was updated despite the failed transport response.
+                return
+            if contains_candidate.returncode == 1:
+                cleanup_release(repository, plan.tag)
         raise
 
 
