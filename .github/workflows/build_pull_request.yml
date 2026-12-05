@@ -30,15 +30,13 @@ jobs:
       - name: Test upstream automation
         run: python .github/scripts/test_sync_upstream.py
 
+      - name: Test Yandex player event compatibility
+        run: ./gradlew -p tools/dual-vot-player-tests test --no-daemon
+
       - name: Build
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: ./gradlew :patches:buildAndroid --no-daemon
-
-      - name: Test Yandex player event compatibility
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew :extensions:youtube:testDebugUnitTest --tests '*YandexPlayerEventsTest' --no-daemon
 
       - name: Upload artifacts
         uses: actions/upload-artifact@v7

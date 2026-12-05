@@ -1103,10 +1103,11 @@ class SyncUpstreamTests(unittest.TestCase):
     def test_prepare_build_runs_kotlin_free_event_compatibility_tests(self):
         with mock.patch.object(sync_upstream, "run") as run, mock.patch.object(sync_upstream, "gradle_environment", return_value={}):
             sync_upstream.build_and_generate("owner/repo", "dev")
-        args = run.call_args_list[0].args
-        self.assertIn(":patches:buildAndroid", args)
-        self.assertIn(":extensions:youtube:testDebugUnitTest", args)
-        self.assertIn("*YandexPlayerEventsTest", args)
+        jvm, android, readme = (call.args for call in run.call_args_list)
+        self.assertEqual(jvm[1:], ("-p", "tools/dual-vot-player-tests", "test", "--no-daemon"))
+        self.assertIn(":patches:buildAndroid", android)
+        self.assertIn("generatePatchesList", android)
+        self.assertIn(".github/scripts/generate_patches_readme.py", readme)
 
     def test_stable148_settings_keep_both_insertions_and_other_merged_changes(self):
         dual = (

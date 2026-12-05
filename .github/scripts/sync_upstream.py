@@ -2167,12 +2167,11 @@ def gradle_environment() -> dict[str, str]:
 
 def build_and_generate(repository: str, branch: str) -> None:
     gradlew = "gradlew.bat" if os.name == "nt" else "./gradlew"
+    run(gradlew, "-p", "tools/dual-vot-player-tests", "test", "--no-daemon")
     run(
         gradlew,
         ":patches:buildAndroid",
         "generatePatchesList",
-        ":extensions:youtube:testDebugUnitTest",
-        "--tests", "*YandexPlayerEventsTest",
         "--no-daemon",
         env=gradle_environment(),
     )
