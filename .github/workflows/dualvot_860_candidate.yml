@@ -1,0 +1,52 @@
+name: Build Dual VoT 8.6.0 candidates
+on:
+  push:
+    branches:
+      - codex/dualvot-860-stable-ci
+      - codex/dualvot-860-dev-ci
+permissions:
+  contents: read
+  packages: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build, test and validate
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          import os
+          import runpy
+          import shutil
+
+          ctrl = runpy.run_path(".github/scripts/sync_upstream.py")
+          branch = "main" if os.environ["GITHUB_REF_NAME"].endswith("-stable-ci") else "dev"
+          repo = os.environ["GITHUB_REPOSITORY"]
+          version = json.loads(Path("patches-bundle.json").read_text())["version"]
+          ctrl["build_and_generate"](repo, branch)
+          artifact = ctrl["validate_candidate"](version)
+          out = Path(os.environ["RUNNER_TEMP"]) / "dualvot-860"
+          out.mkdir()
+          shutil.copyfile(artifact, out / artifact.name)
+          for name in ("patches-bundle.json", "patches-list.json", "README.md"):
+              shutil.copyfile(name, out / name)
+          (out / "SHA256SUMS").write_text(hashlib.sha256(artifact.read_bytes()).hexdigest() + "  " + artifact.name + "\n")
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dualvot-860-candidate
+          path: ${{ runner.temp }}/dualvot-860
+          if-no-files-found: error
