@@ -113,7 +113,7 @@ public final class LayoutComponentsFilter extends Filter {
     private static final int BADGE_ICON_FIELD = 7;
 
     /**
-     * Field numbers of the view models of the buttons, in the proto of the elements.
+     * Field numbers of the view models of the buttons, in the protobuf of the elements.
      */
     private static final int BUTTON_VIEW_MODEL_FIELD = 461054335;
     private static final int SUBSCRIBE_BUTTON_VIEW_MODEL_FIELD = 518912898;
@@ -132,6 +132,8 @@ public final class LayoutComponentsFilter extends Filter {
      * Browse id of the community page of a channel, which shows only community posts.
      */
     private static final String COMMUNITY_PAGE_BROWSE_ID = "FEcommunity_page";
+
+    private static final int CHANNEL_ID_LENGTH = 24;
 
     public static final int CONTAINER_ID = ResourceUtils.getIdentifier(
             ResourceType.ID, "time_bar_chapter_title_container");
@@ -422,6 +424,8 @@ public final class LayoutComponentsFilter extends Filter {
     private final ByteArrayFilterGroup membersOnlyBadgeIconBuffer;
     private final StringFilterGroup videoMetadataLabels;
     private final StringFilterGroup videoRecommendationLabels;
+    private final StringFilterGroup videoSubtitleBadge;
+    private final ByteArrayFilterGroup videoSubtitleAiLabelBuffer;
 
     public LayoutComponentsFilter() {
         exceptions.addPatterns(
@@ -635,7 +639,7 @@ public final class LayoutComponentsFilter extends Filter {
         );
 
         communityPosts = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                null,
                 "images_post_responsive_root.e",
                 "images_post_root.e",
                 "images_post_root_slim.e",
@@ -657,7 +661,7 @@ public final class LayoutComponentsFilter extends Filter {
         );
 
         communityPostsNew = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                null,
                 "lockup.e"
         );
 
@@ -668,7 +672,7 @@ public final class LayoutComponentsFilter extends Filter {
 
         // Shelf of the latest posts of a channel in the search results, such as "Latest posts from ...".
         communityPostsShelf = new StringFilterGroup(
-                Settings.HIDE_COMMUNITY_POSTS,
+                null,
                 "horizontal_shelf.e"
         );
 
@@ -897,6 +901,17 @@ public final class LayoutComponentsFilter extends Filter {
                 "endorsement_header_footer.e"
         );
 
+        videoSubtitleBadge = new StringFilterGroup(
+                Settings.SANITIZE_VIDEO_SUBTITLE,
+                "video_subtitle.e"
+        );
+
+        videoSubtitleAiLabelBuffer = new ByteArrayFilterGroup(
+                null,
+                "yt_outline_experimental_info_circle",
+                "yt_outline_info_circle"
+        );
+
         final var videoThumbnail = new StringFilterGroup(
                 Settings.HIDE_VIDEO_THUMBNAIL,
                 "video_lockup_thumbnail.e"
@@ -955,6 +970,7 @@ public final class LayoutComponentsFilter extends Filter {
                 videoLabels,
                 videoMetadataLabels,
                 videoRecommendationLabels,
+                videoSubtitleBadge,
                 videoThumbnail,
                 videoTitle,
                 webLinkPanel
@@ -985,8 +1001,23 @@ public final class LayoutComponentsFilter extends Filter {
         if (isCommunityPostPage()) {
             return false;
         }
+        if (contextInterface.isHomeFeedOrRelatedVideo()) {
+            return Settings.HIDE_COMMUNITY_POSTS_HOME.get();
+        }
+        if (contextInterface.isSubscriptionOrLibrary()) {
+            return Settings.HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get();
+        }
 
-        return contextInterface.isHomeFeedOrRelatedVideo() || contextInterface.isSubscriptionOrLibrary();
+        return Settings.HIDE_COMMUNITY_POSTS_CHANNEL.get() && isChannelPage();
+    }
+
+    /**
+     * The browse id stays the one of the channel while the watch page covers it,
+     * and the related videos below the player are not part of the channel.
+     */
+    private static boolean isChannelPage() {
+        return browseId.length() == CHANNEL_ID_LENGTH && browseId.startsWith("UC")
+                && !PlayerType.getCurrent().isMaximizedOrFullscreen();
     }
 
     /**
@@ -1100,6 +1131,32 @@ public final class LayoutComponentsFilter extends Filter {
         return hasLabelIcon;
     }
 
+    /**
+     * The elements of the Downloads list, when offline, also have the list of all icons of their
+     * template, which includes the icon of the 'Members only' badge in a field of its own.
+     * So only the icon field of a badge is used.
+     *
+     * @param buffer Buffer of a whole video.
+     * @return If the video has the 'Members only' badge.
+     */
+    private boolean hasMembersOnlyBadge(byte[] buffer) {
+        if (!membersOnlyVideoBuffer.check(buffer).isFiltered()) {
+            return false;
+        }
+
+        List<ProtoNode> element = ProtoNode.parse(buffer);
+        if (element == null) {
+            return false;
+        }
+        for (ProtoNode node : ProtoNode.textNodes(element)) {
+            if (node.getFieldNumber() == BADGE_ICON_FIELD && Utils.startsWithAny(node.getText(),
+                    MEMBERS_ONLY_BADGE_ICON, MEMBERS_ONLY_BADGE_LEGACY_ICON)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public boolean isFiltered(ContextInterface contextInterface,
                               String identifier,
@@ -1156,10 +1213,12 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == communityPostsShelf) {
+            // Search results are a vertical list like the Home feed, so the shelf follows the same setting as their single posts.
             // The posts of the shelf are in a horizontal list, which is not a context where posts
             // are hidden, and hiding them would leave the header of the shelf.
             // Only the root of the shelf holds the buffer of the whole shelf.
-            return isLockupRoot(path)
+            return Settings.HIDE_COMMUNITY_POSTS_HOME.get()
+                    && isLockupRoot(path)
                     && NavigationBar.isSearchBarActive()
                     && communityPostsShelfBuffer.check(buffer).isFiltered();
         }
@@ -1235,7 +1294,7 @@ public final class LayoutComponentsFilter extends Filter {
             // The text of the badge is localized, so the video is found by the icon of the badge.
             // Only newer app versions have the icon in the root of the video, but all have it
             // in the first container below the root, which holds the whole video.
-            if (isFirstContainer(identifier, path) && membersOnlyVideoBuffer.check(buffer).isFiltered()) {
+            if (isFirstContainer(identifier, path) && hasMembersOnlyBadge(buffer)) {
                 // Not the root, so the list item would stay in the list as an empty item.
                 LithoFilterPatch.removeFilteredElementListItem(contextInterface);
                 return true;
@@ -1310,6 +1369,13 @@ public final class LayoutComponentsFilter extends Filter {
 
         if (matchedGroup == videoRecommendationLabels) {
             return NavigationBar.isSearchBarActive();
+        }
+
+        if (matchedGroup == videoSubtitleBadge) {
+            // Only the elements inside the badge. The containers of the subtitle that hold the badge
+            // also hold the channel name, and their buffers list the icons of the whole page.
+            return Utils.contains(path, "|badge.e")
+                    && videoSubtitleAiLabelBuffer.check(buffer).isFiltered();
         }
 
         return true;
@@ -1832,7 +1898,7 @@ public final class LayoutComponentsFilter extends Filter {
             List<ProtoNode> chips = ProtoNode.findMessages(element, CHANNEL_CHIP_PATH);
             ProtoNode membersOnlyChip = null;
             for (ProtoNode chip : chips) {
-                if (MEMBERS_ONLY_CHIP_ID.equals(chipField(chip, CHANNEL_CHIP_ID_FIELD))) {
+                if (MEMBERS_ONLY_CHIP_ID.equals(chipId(chip))) {
                     membersOnlyChip = chip;
                     break;
                 }
@@ -1858,11 +1924,11 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     /**
-     * @return The text of the field of the chip, or null if it has no such field.
+     * @return The id of the chip, or null if it has none.
      */
     @Nullable
-    private static String chipField(ProtoNode chip, int fieldNumber) {
-        ProtoNode field = ProtoNode.field(chip.children, fieldNumber);
+    private static String chipId(ProtoNode chip) {
+        ProtoNode field = ProtoNode.field(chip.children, CHANNEL_CHIP_ID_FIELD);
         return field == null ? null : field.decodeText();
     }
 

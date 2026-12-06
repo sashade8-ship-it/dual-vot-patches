@@ -93,6 +93,7 @@ import app.morphe.extension.youtube.patches.PictureinPictureButtonPatch.PipButto
 import app.morphe.extension.youtube.patches.PlaybackBufferPatch.PlaybackBufferSize;
 import app.morphe.extension.youtube.patches.PlaybackInFeedsPatch;
 import app.morphe.extension.youtube.patches.RestoreOldVideoActionBarPatch.VideoActionBarLayout;
+import app.morphe.extension.youtube.patches.ShortsActionButtonsPatch.DownloadActionButtonAvailability;
 import app.morphe.extension.youtube.patches.VersionCheckPatch;
 import app.morphe.extension.youtube.patches.WideSearchBarPatch.SearchbarType;
 import app.morphe.extension.youtube.patches.YouTubeGlassNavigationBar.GlassAvailability;
@@ -134,7 +135,6 @@ import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProv
 import app.morphe.extension.youtube.swipecontrols.SwipeControlsConfigurationProvider.TopSwipeZoneAvailability;
 import app.morphe.extension.youtube.videoplayer.PlayAllButton.PlaylistIDPrefix;
 import app.morphe.extension.youtube.videoplayer.PlayerIcons;
-import app.morphe.extension.youtube.videoplayer.ShortsDownloadButton;
 
 @SuppressWarnings("unused")
 public class Settings extends SharedYouTubeSettings {
@@ -184,7 +184,9 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_ALBUM_CARDS = new BooleanSetting("morphe_hide_album_cards", FALSE, true);
     public static final BooleanSetting HIDE_ARTIST_CARDS = new BooleanSetting("morphe_hide_artist_cards", FALSE);
     public static final BooleanSetting HIDE_CHANNEL_BUTTONS = new BooleanSetting("morphe_hide_channel_buttons", FALSE);
-    public static final BooleanSetting HIDE_COMMUNITY_POSTS = new BooleanSetting("morphe_hide_community_posts", FALSE);
+    public static final BooleanSetting HIDE_COMMUNITY_POSTS_CHANNEL = new BooleanSetting("morphe_hide_community_posts_channel", FALSE);
+    public static final BooleanSetting HIDE_COMMUNITY_POSTS_HOME = new BooleanSetting("morphe_hide_community_posts_home", FALSE);
+    public static final BooleanSetting HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS = new BooleanSetting("morphe_hide_community_posts_subscriptions", FALSE);
     public static final BooleanSetting HIDE_COMPACT_BANNER = new BooleanSetting("morphe_hide_compact_banner", TRUE, true);
     public static final EnumSetting<ExpandableCardStyle> HIDE_EXPANDABLE_CARD = new EnumSetting<>("morphe_hide_expandable_card", ExpandableCardStyle.HIDE_ALL);
     public static final BooleanSetting HIDE_FEED_FLYOUT_MENU = new BooleanSetting("morphe_hide_feed_flyout_menu", FALSE);
@@ -604,6 +606,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting ENHANCED_AMBIENT_MODE_READABLE_TEXT =new BooleanSetting("morphe_enhanced_ambient_mode_readable_text", FALSE, parent(ENHANCED_AMBIENT_MODE));
     public static final BooleanSetting ENHANCED_AMBIENT_MODE_DIM_WHILE_SCROLLING = new BooleanSetting("morphe_enhanced_ambient_mode_dim_while_scrolling", TRUE, parent(ENHANCED_AMBIENT_MODE));
     public static final IntegerSetting ENHANCED_AMBIENT_MODE_DIM_DURATION = new IntegerSetting("morphe_enhanced_ambient_mode_dim_duration", 3, parentsAll(ENHANCED_AMBIENT_MODE, ENHANCED_AMBIENT_MODE_DIM_WHILE_SCROLLING));
+    public static final BooleanSetting SHORTS_AMBIENT_MODE = new BooleanSetting("morphe_shorts_ambient_mode", FALSE);
     public static final BooleanSetting DISABLE_AMBIENT_MODE = new BooleanSetting("morphe_disable_ambient_mode", FALSE, true, parentNot(ENHANCED_AMBIENT_MODE));
     public static final BooleanSetting BYPASS_AMBIENT_MODE_RESTRICTIONS = new BooleanSetting("morphe_bypass_ambient_mode_restrictions", FALSE, false, parentNot(DISABLE_AMBIENT_MODE));
     public static final BooleanSetting DISABLE_FULLSCREEN_AMBIENT_MODE = new BooleanSetting("morphe_disable_fullscreen_ambient_mode", FALSE, true, new DisableFullscreenAmbientModeAvailability());
@@ -669,7 +672,7 @@ public class Settings extends SharedYouTubeSettings {
     public static boolean automaticCaptionWidth(boolean bilingual, int mode) {
         IntegerSetting manual = bilingual ? BILINGUAL_CAPTION_WIDTH : CAPTION_WIDTH;
         return CaptionViewportPolicy.automaticWidthEnabled(mode,
-                Setting.preferences.preferences.contains(manual.key), manual.get() != manual.defaultValue);
+                Setting.preferences.preferences.contains(manual.key), !manual.get().equals(manual.defaultValue));
     }
 
     public static final IntegerSetting BILINGUAL_CAPTION_POSITION = new IntegerSetting("morphe_bilingual_caption_position", -1);
@@ -1021,22 +1024,7 @@ public class Settings extends SharedYouTubeSettings {
     public static final BooleanSetting HIDE_SHORTS_USE_TEMPLATE_BUTTON = new BooleanSetting("morphe_hide_shorts_use_template_button", TRUE);
     public static final BooleanSetting HIDE_SHORTS_VIDEO_TITLE = new BooleanSetting("morphe_hide_shorts_video_title", FALSE);
     public static final BooleanSetting SHORTS_CLEAR_SCREEN_BUTTON = new BooleanSetting("morphe_shorts_clear_screen_button", TRUE);
-    public static final BooleanSetting SHORTS_DOWNLOAD_ACTION_BUTTON = new BooleanSetting("morphe_shorts_download_action_button", TRUE,
-            // TODO: Move this to a patch.
-            new Setting.Availability() {
-                private final Setting.Availability downloadModeAvailability = DOWNLOAD_MODE.availability(DownloadMode.EXTERNAL, DownloadMode.IN_APP);
-
-                @Override
-                public boolean isAvailable() {
-                    // The button downloads with the Downloads patch.
-                    return ShortsDownloadButton.isPatchIncluded() && downloadModeAvailability.isAvailable();
-                }
-
-                @Override
-                public List<Setting<?>> getParentSettings() {
-                    return List.of(DOWNLOAD_MODE);
-                }
-            });
+    public static final BooleanSetting SHORTS_DOWNLOAD_ACTION_BUTTON = new BooleanSetting("morphe_shorts_download_action_button", TRUE, new DownloadActionButtonAvailability());
 
     // SponsorBlock
     public static final BooleanSetting SB_ENABLED = new BooleanSetting("morphe_sb_enabled", TRUE);
@@ -1213,6 +1201,7 @@ public class Settings extends SharedYouTubeSettings {
     private static final BooleanSetting DEPRECATED_HIDE_COMMENTS_EMOJI_AND_TIMESTAMP_BUTTONS = new BooleanSetting("morphe_hide_comments_emoji_and_timestamp_buttons", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_COMMENTS_PROMPTS = new BooleanSetting("morphe_hide_comments_prompts", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_COMMENTS_ZERO_STATE = new BooleanSetting("morphe_hide_comments_zero_state", FALSE);
+    private static final BooleanSetting DEPRECATED_HIDE_COMMUNITY_POSTS = new BooleanSetting("morphe_hide_community_posts", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_DOODLES = new BooleanSetting("morphe_hide_doodles", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_ENDSCREEN_CARDS = new BooleanSetting("morphe_hide_endscreen_cards", FALSE);
     private static final BooleanSetting DEPRECATED_HIDE_FILTER_BAR_FEED_IN_FEED = new BooleanSetting("morphe_hide_filter_bar_feed_in_feed", FALSE, true);
@@ -1349,6 +1338,12 @@ public class Settings extends SharedYouTubeSettings {
             HIDE_CHAPTERS_BUTTON.save(DEPRECATED_HIDE_CHAPTERS_TIMELINE_BUTTON.get());
             HIDE_IN_THIS_VIDEO_BUTTON.save(DEPRECATED_HIDE_CHAPTERS_TIMELINE_BUTTON.get());
             DEPRECATED_HIDE_CHAPTERS_TIMELINE_BUTTON.resetToDefault();
+        }
+        // The setting hid the posts of the Home and Subscriptions feeds before it was split, and never of channels.
+        if (!DEPRECATED_HIDE_COMMUNITY_POSTS.isSetToDefault()) {
+            HIDE_COMMUNITY_POSTS_HOME.save(DEPRECATED_HIDE_COMMUNITY_POSTS.get());
+            HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.save(DEPRECATED_HIDE_COMMUNITY_POSTS.get());
+            DEPRECATED_HIDE_COMMUNITY_POSTS.resetToDefault();
         }
         migrateOldSettingToNew(DEPRECATED_HIDE_COMMENTS_EMOJI_AND_TIMESTAMP_BUTTONS, HIDE_COMMENTS_EMOJI_BUTTON);
         migrateOldSettingToNew(DEPRECATED_HIDE_COMMENTS_PROMPTS, HIDE_COMMENTS_CONTEXTS);
@@ -1663,7 +1658,7 @@ public class Settings extends SharedYouTubeSettings {
         if (COMMENTS_VISIT_THE_COMMUNITY_MIGRATED.get()) {
             return;
         }
-        if (HIDE_COMMUNITY_POSTS.get()) {
+        if (HIDE_COMMUNITY_POSTS_HOME.get() || HIDE_COMMUNITY_POSTS_SUBSCRIPTIONS.get()) {
             HIDE_COMMENTS_VISIT_THE_COMMUNITY_SECTION.save(true);
         }
         COMMENTS_VISIT_THE_COMMUNITY_MIGRATED.save(true);

@@ -451,11 +451,27 @@ public class StreamingDataRequest {
         this.videoId = videoId;
         this.authorization = playerHeaders.get(AUTHORIZATION_HEADER);
         this.clientOrder = clientOrder;
+        final boolean isPlaybackFetch = !isDownload && !directStreamsOnly;
+        if (isPlaybackFetch) playbackFetchesInProgress.incrementAndGet();
         this.future = Utils.submitOnBackgroundThread(() -> {
-            if (!isDownload && !directStreamsOnly) passFetchGate(videoId);
-            return fetch(resolveVideoIdToFetch(videoId), playerHeaders,
-                    includeVideoDetails, clientOrder, isDownload, directStreamsOnly);
+            try {
+                if (isPlaybackFetch) passFetchGate(videoId);
+                return fetch(resolveVideoIdToFetch(videoId), playerHeaders, includeVideoDetails,
+                        clientOrder, isDownload, directStreamsOnly);
+            } finally {
+                if (isPlaybackFetch) playbackFetchesInProgress.decrementAndGet();
+            }
         });
+    }
+
+    private static final AtomicInteger playbackFetchesInProgress = new AtomicInteger();
+
+    /**
+     * If streams for playback are being fetched. The app loads a video only once its streams are
+     * fetched.
+     */
+    public static boolean isPlaybackFetchInProgress() {
+        return playbackFetchesInProgress.get() > 0;
     }
 
     /**
