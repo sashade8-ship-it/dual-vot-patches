@@ -15,8 +15,10 @@ import app.morphe.patcher.util.cloneParameters
 import app.morphe.patcher.util.getMutableMethod
 import app.morphe.patcher.util.proxy.mutableTypes.MutableClass
 import app.morphe.util.findInstructionIndicesReversedOrThrow
+import app.morphe.util.toPublicAccessFlags
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 private const val BRIDGE = "Lapp/morphe/extension/music/patches/jam/YouTubeMusicBridge;"
@@ -26,7 +28,7 @@ private const val ARTWORK_ACCESS = $$"Lapp/morphe/extension/music/patches/jam/Yo
 private const val THUMBNAIL_ACCESS = $$"Lapp/morphe/extension/music/patches/jam/YouTubeMusicBridge$ThumbnailAccess;"
 private const val NATIVE_LIST = "Lapp/morphe/extension/music/patches/jam/NativeQueueList;"
 private const val JAM_COMPLETION = "Lapp/morphe/extension/music/patches/jam/JamCompletion;"
-private const val JAM_UI = "Lapp/morphe/extension/music/patches/jam/JamUI;"
+internal const val JAM_UI = "Lapp/morphe/extension/music/patches/jam/JamUI;"
 internal const val JAM_MIRROR = "Lapp/morphe/extension/music/patches/jam/JamMirror;"
 internal const val JAM_METADATA = "Lapp/morphe/extension/music/patches/jam/JamMetadata;"
 internal const val JAM_ARTWORK = "Lapp/morphe/extension/music/patches/jam/JamArtwork;"
@@ -51,6 +53,9 @@ private fun installQueueAccess(queue: JamQueueAbi) {
         accessFlags = AccessFlags.getAccessFlagsForMethod(enqueue.accessFlags).toList(),
         parameters = listOf(queue.command.type),
         smali = """
+            invoke-static {}, $JAM_UI->enabled()Z
+            move-result v0
+            if-eqz v0, :local
             invoke-virtual {p1}, ${queue.command.type}->toByteArray()[B
             move-result-object v0
             invoke-static {p0, v0}, $JAM_UI->offer($ACCESS[B)Z
@@ -197,6 +202,8 @@ private fun installDisplayAccess(
         """
     )
     if (property == "DisplayedList") {
+        // 9.49+ declares the handler private, and the manager reads it from another class.
+        display.handler.makePublic()
         manager.addPatchInterface(
             ACCESS,
             "patch_jamViewThread",
@@ -418,15 +425,12 @@ private fun installQueueItemAccess(item: QueueItemAbi) {
     val menuPayload =
         requireNotNull(item.menuPayload) { "Unable to install Jam queue-item menu payload bridge" }
     val metadataAccess = $$"Lapp/morphe/extension/music/patches/jam/YouTubeMusicBridge$MetadataAccess;"
-    concreteImplementationsOf(item.metadataType).forEach { implementation ->
-        val metadata = mutableClassDefBy(implementation.type)
-        listOf("patch_jamTitle" to item.title, "patch_jamArtist" to item.artist).forEach {
-            (name, accessor) ->
-            metadata.addPatchInterface(metadataAccess, name, accessor)
-        }
-    }
     item.implementations.forEach { implementation ->
         val nativeItem = mutableClassDefBy(implementation.type)
+        listOf("patch_jamTitle" to item.title, "patch_jamArtist" to item.artist).forEach {
+            (name, accessor) ->
+            nativeItem.addPatchInterface(metadataAccess, name, accessor)
+        }
         check(implementsType(nativeItem.type, menuPayload.type)) {
             "Jam queue item ${nativeItem.type} cannot provide the resolved menu payload"
         }
@@ -477,3 +481,8 @@ internal fun installQueueConstructorCapture(
 }
 
 private fun MethodReference.parameters(): List<String> = parameterTypes.map { it.toString() }
+
+private fun FieldReference.makePublic() {
+    val field = mutableClassDefBy(definingClass).fields.single { it.name == name && it.type == type }
+    field.accessFlags = field.accessFlags.toPublicAccessFlags()
+}

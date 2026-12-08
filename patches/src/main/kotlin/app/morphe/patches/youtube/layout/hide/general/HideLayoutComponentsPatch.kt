@@ -501,6 +501,9 @@ val hideLayoutComponentsPatch = patch(
             SwitchPreference("morphe_hide_surveys", summary = true),
             SwitchPreference("morphe_hide_ticket_shelf"),
             SwitchPreference("morphe_hide_unavailable_videos_hidden_banner", summary = true),
+            SwitchPreference("morphe_hide_view_channel_button"),
+            SwitchPreference("morphe_hide_visit_channel_button"),
+            SwitchPreference("morphe_hide_visit_community_button"),
             SwitchPreference("morphe_hide_web_search_results", summary = true)
         )
 
@@ -754,6 +757,12 @@ val hideLayoutComponentsPatch = patch(
         // region hide page header buttons
 
         hookElement("$LAYOUT_COMPONENTS_FILTER->hidePageHeaderButtons")
+
+        // endregion
+
+        // region hide Subscriptions section header buttons
+
+        hookElement("$LAYOUT_COMPONENTS_FILTER->hideSubscriptionsHeaderButtons")
 
         // endregion
 
@@ -1473,6 +1482,21 @@ val hideLayoutComponentsPatch = patch(
                 COMMENTS_FILTER,
                 "hideLiveChatScrollToBottomButton"
             )
+        }
+
+        // endregion
+
+        // region hide live chat timed reactions button
+
+        // 21.46+ shows the reactions button in the chat input bar, outside the Litho emoji panel.
+        if (is_21_46_or_greater) {
+            LiveChatHeartButtonContainerFingerprint.matchAll().forEach {
+                it.method.injectHideViewCall(
+                    it.instructionMatches.last().index,
+                    COMMENTS_FILTER,
+                    "hideLiveChatTimedReactionsButton"
+                )
+            }
         }
 
         // endregion

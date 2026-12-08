@@ -654,8 +654,6 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <!-- layout.buttons.navigation.navigationBarPatch -->
     <string name="morphe_disable_auto_hide_navigation_bar_title">Disable auto-hiding navigation bar</string>
     <string name="morphe_disable_auto_hide_navigation_bar_summary">Keeps the navigation bar visible while scrolling</string>
-    <string name="morphe_disable_icon_only_navigation_buttons_title">Disable navigation buttons without labels</string>
-    <string name="morphe_disable_icon_only_navigation_buttons_summary">Shows the navigation buttons with labels, if YouTube sends them without labels</string>
     <string name="morphe_disable_toolbar_navigation_tabs_title">Disable toolbar navigation tabs</string>
     <string name="morphe_disable_toolbar_navigation_tabs_summary">Shows Subscriptions in the navigation bar, if YouTube moves it to a tab at the top of Home</string>
     <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
@@ -900,10 +898,16 @@ Discovery sends the video ID, not YouTube cookies or account credentials. Captio
     <string name="morphe_caption_appearance_edge_group">Text edge</string>
     <string name="morphe_caption_appearance_inherit">Inherit</string>
     <string name="morphe_caption_appearance_default">Default</string>
+    <string name="morphe_caption_appearance_color_auto">Auto</string>
     <string name="morphe_caption_appearance_sans_serif">Sans serif</string>
     <string name="morphe_caption_appearance_serif">Serif</string>
     <string name="morphe_caption_appearance_monospace">Monospace</string>
     <string name="morphe_caption_appearance_condensed">Condensed</string>
+    <string name="morphe_caption_appearance_custom_font_remove_hint">Long press to remove font</string>
+    <string name="morphe_caption_appearance_custom_font_remove_title">Remove %s?</string>
+    <string name="morphe_caption_appearance_custom_font_remove_message">Remove this font from all caption profiles? Profiles using it will use the default font.</string>
+    <string name="morphe_caption_appearance_custom_font_remove_failed">Could not remove the font.</string>
+    <string name="morphe_caption_appearance_custom_font_invalid">Could not load the font. Choose a valid TTF or OTF file.</string>
     <string name="morphe_caption_appearance_hard_shadow">Hard shadow</string>
     <string name="morphe_caption_appearance_soft_shadow">Soft shadow</string>
     <string name="morphe_caption_appearance_white">White</string>
@@ -1190,6 +1194,10 @@ Automotive layout
     <string name="morphe_enhanced_ambient_mode_dim_duration_summary">How long the light stays dim after scrolling stops. With 0 only scrolling dims the light, and it comes back as soon as scrolling stops</string>
     <string name="morphe_enhanced_ambient_mode_dim_while_scrolling_title">Dim while scrolling</string>
     <string name="morphe_enhanced_ambient_mode_dim_while_scrolling_summary">Dims the light while the page is scrolled or touched</string>
+    <string name="morphe_enhanced_ambient_mode_placement_title">Show light in</string>
+    <string name="morphe_enhanced_ambient_mode_placement_entry_1">Watch page and fullscreen</string>
+    <string name="morphe_enhanced_ambient_mode_placement_entry_2">Watch page only</string>
+    <string name="morphe_enhanced_ambient_mode_placement_entry_3">Fullscreen only</string>
     <string name="morphe_enhanced_ambient_mode_readable_text_title">Keep text readable</string>
     <string name="morphe_enhanced_ambient_mode_readable_text_summary">Dims the light on bright videos so the text on the page stays readable</string>
     <string name="morphe_enhanced_ambient_mode_smoothing_title">Light smoothing</string>
@@ -1331,6 +1339,15 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_hide_view_count_summary">"Limitations:
 • Shorts shelves may still show view counts
 • Does not work with automotive layout"</string>
+    <!-- 'View channel' should be translated using the same localized wording YouTube displays for the button.
+          This button appears under the account name at the top of the 'You' tab. -->
+    <string name="morphe_hide_view_channel_button_title">Hide \'View channel\' button</string>
+    <!-- 'Visit channel' should be translated using the same localized wording YouTube displays for the button.
+          This button appears in the Subscriptions feed when a channel of the subscribed channels bar is selected. -->
+    <string name="morphe_hide_visit_channel_button_title">Hide \'Visit channel\' button</string>
+    <!-- 'Visit Community' should be translated using the same localized wording YouTube displays for the button.
+          This button appears in the Subscriptions feed when a channel of the subscribed channels bar is selected. -->
+    <string name="morphe_hide_visit_community_button_title">Hide \'Visit Community\' button</string>
     <string name="morphe_hide_web_search_results_title">Hide web search results</string>
     <string name="morphe_hide_web_search_results_summary">Hides \'Result from the web\' section from search results</string>
     <string name="morphe_hide_you_may_like_section_title">Hide \'You may like\' section</string>
@@ -2098,6 +2115,15 @@ The list is downloaded from GitHub and videos are filtered on your device"</stri
     <string name="morphe_remove_background_playback_restrictions_ai_hint">Keep audio playing with the screen off, while the phone is locked, or after switching to another app</string>
     <string name="morphe_shorts_disable_background_playback_title">Disable background play</string>
 
+    <!-- misc.dailylimit.dailyVideoLimitPatch -->
+    <string name="morphe_daily_video_limit_screen_title">Daily video limit</string>
+    <string name="morphe_daily_video_limit_screen_summary">Hide the Home and Subscriptions feeds after a number of videos are watched in a day</string>
+    <string name="morphe_daily_video_limit_enabled_title">Enable daily video limit</string>
+    <string name="morphe_daily_video_limit_enabled_summary">The Home and Subscriptions feeds are hidden once the daily limit is reached. Videos that only play in the feed are not counted</string>
+    <string name="morphe_daily_video_limit_max_title">Maximum videos per day</string>
+    <string name="morphe_daily_video_limit_max_summary">Maximum number of unique videos to watch per day before hiding feeds. Resets automatically at midnight</string>
+    <string name="morphe_daily_video_limit_reached_message">Daily video limit reached (%1$s / %2$s)</string>
+
     <!-- misc.debugging.enableDebuggingPatch -->
     <string name="morphe_debug_save_push_notifications_title">Save push notifications</string>
     <string name="morphe_debug_save_push_notifications_summary">Saves received push notifications to a file in the app data. The file can include private information, such as notification texts and channel names</string>
@@ -2149,6 +2175,7 @@ The list is downloaded from GitHub and videos are filtered on your device"</stri
     <string name="morphe_ghost_play_screen_title">Ghost mode</string>
     <string name="morphe_ghost_play_screen_ai_hint">Private incognito playback that keeps your viewing out of history and feed suggestions</string>
     <string name="morphe_ghost_play_screen_summary">Watch videos without affecting watch history or recommendations</string>
+    <string name="morphe_ghost_play_already_saved_to_history_toast">Already saved to YouTube watch history</string>
     <string name="morphe_ghost_play_anonymize_requests_title">Anonymize playback requests</string>
     <string name="morphe_ghost_play_anonymize_requests_summary">Strips account headers from ghost playback and event requests for stronger isolation. Age-restricted, members-only, and Premium features are unavailable while enabled</string>
     <string name="morphe_ghost_play_auto_search_title">Auto-ghost videos from Search</string>
@@ -2209,6 +2236,8 @@ The list is downloaded from GitHub and videos are filtered on your device"</stri
     <string name="morphe_ghost_play_history_limit_2000">2,000 videos</string>
     <string name="morphe_ghost_play_history_limit_unlimited">Unlimited</string>
     <string name="morphe_ghost_play_history_no_match">No matching videos in local Ghost history</string>
+    <string name="morphe_ghost_play_history_save_cd">Save to YouTube watch history</string>
+    <string name="morphe_ghost_play_history_saved_cd">Saved to YouTube watch history</string>
     <string name="morphe_ghost_play_history_search_hint">Filter by video title or channel…</string>
     <string name="morphe_ghost_play_history_subtitle_size">%s videos (%s) · tap to resume in Ghost mode, hold to remove</string>
     <string name="morphe_ghost_play_local_history_title">Keep local Ghost history</string>
@@ -2220,19 +2249,31 @@ The list is downloaded from GitHub and videos are filtered on your device"</stri
     <string name="morphe_ghost_play_mode_active_summary">When ON, every video you open normally from feeds, related videos, or search plays in Ghost mode without using the three-dot menu, and searches are not saved to the search history</string>
     <string name="morphe_ghost_play_persist_mode_title">Remember Ghost mode across restarts</string>
     <string name="morphe_ghost_play_persist_mode_summary">Keeps Ghost mode ON even after closing and reopening YouTube</string>
+    <string name="morphe_ghost_play_player_button_action_title">Player button action</string>
+    <string name="morphe_ghost_play_player_button_action_entry_toggle">Toggle Ghost mode</string>
+    <string name="morphe_ghost_play_player_button_action_entry_save">Save to watch history</string>
     <string name="morphe_ghost_play_player_button_title">Show Ghost mode button</string>
-    <string name="morphe_ghost_play_player_button_summary">Shows a Ghost mode toggle button in the video player (long press for quick controls)</string>
+    <string name="morphe_ghost_play_player_button_summary">Shows a Ghost mode button in the video player (long press for quick controls)</string>
     <string name="morphe_ghost_play_quick_channel_count">%s channels configured</string>
     <string name="morphe_ghost_play_quick_channel_manage_btn">List (%s)</string>
     <string name="morphe_ghost_play_quick_channel_state_off">Auto-ghost OFF for this channel</string>
     <string name="morphe_ghost_play_quick_channel_state_on">Auto-ghost ON for this channel</string>
+    <string name="morphe_ghost_play_quick_history_sub">%s videos · resume or save to YouTube</string>
+    <string name="morphe_ghost_play_quick_history_sub_signed_out">%s videos · tap to resume in Ghost mode</string>
     <string name="morphe_ghost_play_quick_power_hint">Tap to toggle Ghost mode</string>
+    <string name="morphe_ghost_play_quick_save_btn">Save</string>
+    <string name="morphe_ghost_play_quick_save_history_title">Save to watch history</string>
+    <string name="morphe_ghost_play_quick_saved_btn">Saved ✓</string>
+    <string name="morphe_ghost_play_quick_saved_history_title">Saved to watch history</string>
+    <string name="morphe_ghost_play_quick_saving_btn">Saving…</string>
     <string name="morphe_ghost_play_quick_timer_title">Timed Ghost mode</string>
     <string name="morphe_ghost_play_quick_timer_cancel_keep_on">Clear timer (keep ON)</string>
     <string name="morphe_ghost_play_quick_timer_change">Change time</string>
     <string name="morphe_ghost_play_quick_timer_running">Timer active · %s min left</string>
     <string name="morphe_ghost_play_quick_timer_running_sub">Automatically returns to normal mode when finished</string>
     <string name="morphe_ghost_play_quick_timer_sub">Tap to choose duration</string>
+    <string name="morphe_ghost_play_save_to_history_failed_toast">Could not save to YouTube watch history</string>
+    <string name="morphe_ghost_play_saved_to_history_toast">Saved to YouTube watch history</string>
     <string name="morphe_ghost_play_session_off_toast">Ghost mode OFF — back to normal playback</string>
     <string name="morphe_ghost_play_session_on_toast">Ghost mode ON — videos will not affect history or recommendations</string>
     <string name="morphe_ghost_play_state_off">Off</string>
@@ -2570,7 +2611,7 @@ Automatic recording stops in incognito, when account identity is unavailable, or
     <string name="morphe_custom_playback_speeds_parse_exception">Invalid custom playback speeds</string>
     <string name="morphe_custom_speed_menu_title">Custom playback speed menu</string>
     <string name="morphe_enable_playback_audio_pitch_controls_title">Enable audio pitch controls</string>
-    <string name="morphe_enable_playback_audio_pitch_controls_ai_hint">Voices sound high pitched or like chipmunks when sped up</string>
+    <string name="morphe_enable_playback_audio_pitch_controls_ai_hint">Voices sound high-pitched or like chipmunks when sped up</string>
     <string name="morphe_playback_audio_time_stretching_title">Audio time stretching</string>
     <string name="morphe_playback_audio_time_stretching_summary">Allows setting speed and pitch independently, may cause audio artifacts</string>
     <string name="morphe_restore_old_speed_menu_title">Restore old playback speed menu</string>
@@ -2708,7 +2749,7 @@ Tap here to open OpenRouter.ai"</string>
 
     <!-- misc.assistant.settingsAssistantPatch -->
     <string name="morphe_settings_assistant_hint">e.g. hide Shorts, skip sponsored segments, stop videos autoplaying</string>
-    <string name="morphe_settings_assistant_offtopic_note">I only find settings to customise and mod the YouTube app. Try something like \"hide Shorts\" or \"skip sponsored segments\".</string>
+    <string name="morphe_settings_assistant_offtopic_note">I only find settings to customize and mod the YouTube app. Try something like \"hide Shorts\" or \"skip sponsored segments\".</string>
     <string name="morphe_youtube_builtin_appearance_title">Appearance</string>
     <string name="morphe_youtube_builtin_appearance_path">Settings > General > Appearance</string>
     <string name="morphe_youtube_builtin_appearance_does">Picks a light or dark theme, or follows your phone.</string>

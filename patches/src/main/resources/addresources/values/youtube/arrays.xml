@@ -498,6 +498,18 @@
         <item>CUSTOM</item>
     </string-array>
 
+    <!-- layout.hide.ambientmode.ambientModePatch -->
+    <string-array name="morphe_enhanced_ambient_mode_placement_entries">
+        <item>@string/morphe_enhanced_ambient_mode_placement_entry_1</item>
+        <item>@string/morphe_enhanced_ambient_mode_placement_entry_2</item>
+        <item>@string/morphe_enhanced_ambient_mode_placement_entry_3</item>
+    </string-array>
+    <string-array name="morphe_enhanced_ambient_mode_placement_entry_values" translatable="false">
+        <item>EVERYWHERE</item>
+        <item>WATCH_PAGE_ONLY</item>
+        <item>FULLSCREEN_ONLY</item>
+    </string-array>
+
     <!-- layout.hide.general.hideLayoutComponentsPatch -->
     <string-array name="morphe_hide_expandable_card_entries">
         <item>@string/morphe_hide_expandable_card_entry_1</item>
@@ -1428,6 +1440,14 @@
         <item>NORMAL</item>
         <item>ASK</item>
         <item>GHOST</item>
+    </string-array>
+    <string-array name="morphe_ghost_play_player_button_action_entries">
+        <item>@string/morphe_ghost_play_player_button_action_entry_toggle</item>
+        <item>@string/morphe_ghost_play_player_button_action_entry_save</item>
+    </string-array>
+    <string-array name="morphe_ghost_play_player_button_action_entry_values" translatable="false">
+        <item>TOGGLE</item>
+        <item>SAVE_TO_HISTORY</item>
     </string-array>
     <!-- interaction.cast.castingPatch -->
     <string-array name="morphe_cast_ad_free_codecs_entries">

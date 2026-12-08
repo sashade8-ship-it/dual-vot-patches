@@ -59,7 +59,7 @@ import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.PlayerType;
 
 /**
- * Spreads a glow of the main color of the images of a page from its top, as the You tab does
+ * Spreads a glow of the main color of the images of a page from its top, as the 'You' tab does
  * with the color of the avatar.
  * <p>
  * Feed pages (home, subscriptions) take the color of the thumbnails near the top of the screen,
@@ -114,6 +114,19 @@ public final class PageAmbientColors {
     private static final int MAX_PAGE_DEPTH = 40;
     /** Status bar scrims are only on the containers near the top of the page tree. */
     private static final int MAX_SCRIM_DEPTH = 5;
+    /** The thumbnails of the feeds and the images below them are as wide as the page. */
+    private static final float THUMBNAIL_WIDTH_FRACTION = 0.9f;
+    private static final float MIN_THUMBNAIL_HEIGHT_FRACTION = 0.4f;
+    private static final float MAX_BLUR_HEIGHT_FRACTION = 0.3f;
+    private static final int THUMBNAIL_BLUR_GAP = 2;
+    /** Where the image below a thumbnail starts to fade out. */
+    private static final float BLUR_FADE_START = 0.15f;
+    /** Not a blurred image of a thumbnail. */
+    private static final int BLUR_NONE = 0;
+    /** Right below the thumbnail, the image fades its bottom into the card. */
+    private static final int BLUR_BELOW_THUMBNAIL = 1;
+    /** Further down, the image is the background of the metadata of the card. */
+    private static final int BLUR_BEHIND_METADATA = 2;
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
     private static final Map<Object, Page> fragmentPages = new WeakHashMap<>();
@@ -136,8 +149,13 @@ public final class PageAmbientColors {
     private static final Runnable checkHandoverRunnable = PageAmbientColors::checkHandover;
     /** Views at the top of the page whose background is drawn with the glow over it. */
     private static final Map<View, Boolean> overlayViews = new WeakHashMap<>();
+    /** Where the views with the glow were when they were drawn last. */
+    private static final Map<View, Long> drawnLocations = new WeakHashMap<>();
+    /** Blurred images of the thumbnails in the cards, and the fades over them. */
+    private static final Map<ImageView, ThumbnailBlurFade> thumbnailBlurs = new WeakHashMap<>();
 
     private static final PorterDuffXfermode SRC_ATOP = new PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP);
+    private static final PorterDuffXfermode DST_IN = new PorterDuffXfermode(PorterDuff.Mode.DST_IN);
 
     /**
      * The blur behind the bar at the top of a page, shown once the page is scrolled. It blurs
@@ -223,6 +241,7 @@ public final class PageAmbientColors {
      * The app gives the status bar of some pages, as those of a channel, the page color. Over a
      * glowing page it is transparent, and the window background under it shows the glow.
      */
+    @SuppressWarnings("deprecation")
     private static void updateStatusBar(boolean glow) {
         try {
             Activity activity = Utils.getActivity();
@@ -279,7 +298,7 @@ public final class PageAmbientColors {
         final int pageTop = bandLocation[1];
         View window = root.getRootView();
         // The view that darkens the status bar is not drawn while a page glows:
-        // the glow of the page, or of the views around it, shows there.
+        // the glow of the page, or of the surrounding views, shows there.
         View statusBar = STATUS_BAR_VIEW_ID == 0 ? null : window.findViewById(STATUS_BAR_VIEW_ID);
         if (statusBar != null) {
             Drawable background = statusBar.getBackground();
@@ -315,7 +334,7 @@ public final class PageAmbientColors {
                 if (overlay != null) {
                     // A view over the page, as the one that covers the window while the app
                     // starts, is drawn with the whole glow.
-                    if (!isDrawnAfter(view, root)) setOutsidePage(overlay);
+                    if (isNotDrawnAfter(view, root)) setOutsidePage(overlay);
                     view.setBackground(overlay);
                     aroundViews.put(view, Boolean.TRUE);
                 }
@@ -328,8 +347,8 @@ public final class PageAmbientColors {
         }
     }
 
-    /** @return If the view is drawn after the page, over it, in the order of their common parent. */
-    private static boolean isDrawnAfter(View view, View root) {
+    /** @return If the view is not drawn after the page, in the order of their common parent. */
+    private static boolean isNotDrawnAfter(View view, View root) {
         List<View> rootPath = new ArrayList<>();
         for (View v = root; v != null; v = v.getParent() instanceof View parent ? parent : null) {
             rootPath.add(v);
@@ -339,10 +358,10 @@ public final class PageAmbientColors {
              child = v, v = v.getParent() instanceof View parent ? parent : null) {
             final int index = rootPath.indexOf(v);
             if (index > 0 && v instanceof ViewGroup group) {
-                return group.indexOfChild(child) > group.indexOfChild(rootPath.get(index - 1));
+                return group.indexOfChild(child) <= group.indexOfChild(rootPath.get(index - 1));
             }
         }
-        return false;
+        return true;
     }
 
     /** Those the app gave a background again are drawn with the glow again. */
@@ -362,7 +381,7 @@ public final class PageAmbientColors {
             }
             Drawable overlay = PageLight.overlayFor(view, background, ThemeUtils.getAppBackgroundColor(), false);
             if (overlay != null) {
-                if (!isDrawnAfter(view, root)) setOutsidePage(overlay);
+                if (isNotDrawnAfter(view, root)) setOutsidePage(overlay);
                 view.setBackground(overlay);
             }
         }
@@ -414,7 +433,7 @@ public final class PageAmbientColors {
 
     /**
      * A tab of the navigation bar that is not a feed was selected, and its page is not given yet.
-     * The page left stops glowing at once, as the You tab shows a glow of its own.
+     * The page left stops glowing at once, as the 'You' tab shows a glow of its own.
      */
     private static volatile boolean navigatingAway;
 
@@ -449,7 +468,7 @@ public final class PageAmbientColors {
     private static volatile Page shownPage = Page.NONE;
 
     /**
-     * @return If the page shown glows. Other pages, such as the You tab, keep the top bar of the theme.
+     * @return If the page shown glows. Other pages, such as the 'You' tab, keep the top bar of the theme.
      */
     public static boolean isShownPageLit() {
         return ENABLED && !navigatingAway && shownPage != Page.NONE;
@@ -535,7 +554,7 @@ public final class PageAmbientColors {
             PageLight light = lights.get(view);
             if (light == null) {
                 if (page == Page.NONE) return;
-                // A page in a page, such as a tab, shows the glow of the page around it.
+                // A page in a page, such as a tab, shows the glow of the surrounding page.
                 if (isInsideLitPage(view)) return;
                 light = new PageLight(view);
                 lights.put(view, light);
@@ -581,6 +600,7 @@ public final class PageAmbientColors {
         for (View view : aroundViews.keySet()) {
             if (view != null) view.invalidate();
         }
+        invalidateThumbnailBlurs();
         View toolbar = NavigationBar.getToolbarLayout();
         if (toolbar == null) return;
         if (!(toolbar.getBackground() instanceof Overlay)) {
@@ -857,7 +877,10 @@ public final class PageAmbientColors {
         private final Object firstSamplesToken = new Object();
         private final Runnable sampleRunnable = this::sample;
         private final ViewTreeObserver.OnGlobalLayoutListener layoutListener = this::onLayout;
-        private final ViewTreeObserver.OnPreDrawListener preDrawListener = this::onPreDraw;
+        private final ViewTreeObserver.OnPreDrawListener preDrawListener = () -> {
+            onPreDraw();
+            return true;
+        };
         private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::onScrolled;
         private boolean listening;
         private final int[] location = new int[2];
@@ -976,10 +999,10 @@ public final class PageAmbientColors {
          * when the page starts to scroll. They are drawn with the glow over them again before
          * the frame is drawn.
          */
-        private boolean onPreDraw() {
+        private void onPreDraw() {
             try {
                 View root = rootRef.get();
-                if (root == null || !isLit() || !isCurrent() || !root.isShown()) return true;
+                if (root == null || !isLit() || !isCurrent() || !root.isShown()) return;
                 updateStatusBar(true);
                 rewrapAroundViews(root);
                 // When the app starts, the toolbar can be made after the page.
@@ -1006,10 +1029,10 @@ public final class PageAmbientColors {
                     if (overlay != null) view.setBackground(overlay);
                 }
                 updateLithoDrawables(root);
+                redrawMoved(root);
             } catch (Exception ex) {
                 Logger.printException(() -> "onPreDraw failure", ex);
             }
-            return true;
         }
 
         private final Runnable scrollSampleRunnable = () -> {
@@ -1042,6 +1065,7 @@ public final class PageAmbientColors {
             try {
                 View root = rootRef.get();
                 if (root == null || !isLit() || !root.isShown()) return;
+                checkThumbnailBlurs(root);
                 clearPageBackgrounds(root, root, root.getWidth() / 2, ThemeUtils.getAppBackgroundColor(), 0);
                 if (isCurrent()) glowAroundPage(root);
             } catch (Exception ex) {
@@ -1065,6 +1089,7 @@ public final class PageAmbientColors {
                     removeIndicatorRing(view);
                 } else {
                     wrapBackground(view, pageColor, minWidth);
+                    if (view instanceof ImageView image) fadeThumbnailBlur(image, root);
                 }
             }
             if (view instanceof ViewGroup group) {
@@ -1561,6 +1586,7 @@ public final class PageAmbientColors {
             if (original != null) original.setColorFilter(colorFilter);
         }
 
+        @Deprecated
         @Override
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
@@ -1590,11 +1616,156 @@ public final class PageAmbientColors {
     /**
      * A view that is given a new background clears the callback of its old one, which the wrapper
      * still draws. Without it, a change the app makes to the old background, such as the status bar
-     * of the You tab that becomes opaque when scrolled, would not redraw the view.
+     * of the 'You' tab that becomes opaque when scrolled, would not redraw the view.
      */
     private static void keepCallback(@Nullable Drawable original, Drawable.Callback wrapper) {
         if (original != null && original.getCallback() != wrapper) {
             original.setCallback(wrapper);
+        }
+    }
+
+    /**
+     * The cards of a newer A/B test show a blurred image of the bottom of the thumbnail, that
+     * fades into the color of the card, right below the thumbnail or behind the metadata. The
+     * card is see-through on a glowing page, and the image would be a band with a hard edge.
+     * In a lit page the image below the thumbnail fades out into the glow instead, and the
+     * image behind the metadata is not shown, as the rest of the card.
+     */
+    private static void fadeThumbnailBlur(ImageView view, View root) {
+        if (thumbnailBlurs.containsKey(view) || view.getForeground() != null) return;
+        final int kind = thumbnailBlurKind(view, root);
+        if (kind == BLUR_NONE) return;
+        ThumbnailBlurFade fade = new ThumbnailBlurFade(view, kind);
+        thumbnailBlurs.put(view, fade);
+        view.setForeground(fade);
+        // The fade takes away from what the view draws, and not from the page under it.
+        view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+    }
+
+    /** Litho uses its image views again for other images. */
+    private static void checkThumbnailBlurs(View root) {
+        for (ImageView view : new ArrayList<>(thumbnailBlurs.keySet())) {
+            if (view == null || !isInside(view, root)) continue;
+            ThumbnailBlurFade fade = thumbnailBlurs.get(view);
+            final int kind = thumbnailBlurKind(view, root);
+            if (kind != BLUR_NONE) {
+                if (fade != null && fade.kind != kind) {
+                    fade.kind = kind;
+                    view.invalidate();
+                }
+                continue;
+            }
+            thumbnailBlurs.remove(view);
+            if (view.getForeground() == fade) view.setForeground(null);
+            view.setLayerType(View.LAYER_TYPE_NONE, null);
+        }
+    }
+
+    private static void invalidateThumbnailBlurs() {
+        for (ImageView view : thumbnailBlurs.keySet()) {
+            if (view != null) view.invalidate();
+        }
+    }
+
+    /**
+     * An image as wide as the page and much less high, below a thumbnail of the same row.
+     */
+    private static int thumbnailBlurKind(ImageView view, View root) {
+        final int width = view.getWidth();
+        final int height = view.getHeight();
+        // Also before its image is loaded, which does not lay out the page again.
+        if (width < root.getWidth() * THUMBNAIL_WIDTH_FRACTION
+                || height <= 0 || height > width * MAX_BLUR_HEIGHT_FRACTION) {
+            return BLUR_NONE;
+        }
+        View row = view;
+        while (true) {
+            View parent = parentOf(row);
+            if (parent == null || parent == root) return BLUR_NONE;
+            if (parent instanceof RecyclerView) break;
+            row = parent;
+        }
+        int[] location = new int[2];
+        view.getLocationInWindow(location);
+        final int top = location[1];
+        View thumbnail = findThumbnailAbove(row, view, top, width);
+        if (thumbnail == null) return BLUR_NONE;
+        thumbnail.getLocationInWindow(location);
+        return top - (location[1] + thumbnail.getHeight()) <= THUMBNAIL_BLUR_GAP
+                ? BLUR_BELOW_THUMBNAIL
+                : BLUR_BEHIND_METADATA;
+    }
+
+    @Nullable
+    private static View findThumbnailAbove(View view, ImageView blur, int top, int width) {
+        if (view.getVisibility() != View.VISIBLE) return null;
+        if (view instanceof ImageView && view != blur && view.getWidth() >= width * THUMBNAIL_WIDTH_FRACTION
+                && view.getHeight() >= view.getWidth() * MIN_THUMBNAIL_HEIGHT_FRACTION) {
+            int[] location = new int[2];
+            view.getLocationInWindow(location);
+            return location[1] + view.getHeight() <= top + THUMBNAIL_BLUR_GAP ? view : null;
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                View found = findThumbnailAbove(group.getChildAt(i), blur, top, width);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Drawn over the image in its own layer, while the page of the image glows: keeps the top
+     * of an image below the thumbnail and takes it away towards the bottom, and takes away all
+     * of an image behind the metadata.
+     */
+    private static final class ThumbnailBlurFade extends Drawable {
+        private final WeakReference<View> viewRef;
+        private final Paint paint = new Paint();
+        private int kind;
+        private int shaderHeight = -1;
+
+        ThumbnailBlurFade(View view, int kind) {
+            viewRef = new WeakReference<>(view);
+            this.kind = kind;
+            paint.setXfermode(DST_IN);
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            View view = viewRef.get();
+            if (view == null || view.getLayerType() == View.LAYER_TYPE_NONE) return;
+            // Until the view is checked again, after Litho used it for another image.
+            if (view.getHeight() > view.getWidth() * MAX_BLUR_HEIGHT_FRACTION) return;
+            PageLight light = shownLight();
+            View root = light == null ? null : light.rootRef.get();
+            if (root == null || !isInside(view, root)) return;
+            Rect bounds = getBounds();
+            if (kind == BLUR_BEHIND_METADATA) {
+                canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR);
+                return;
+            }
+            if (bounds.height() != shaderHeight) {
+                shaderHeight = bounds.height();
+                paint.setShader(new LinearGradient(0, bounds.top, 0, bounds.bottom,
+                        new int[]{Color.BLACK, Color.BLACK, Color.TRANSPARENT},
+                        new float[]{0f, BLUR_FADE_START, 1f}, Shader.TileMode.CLAMP));
+            }
+            canvas.drawRect(bounds, paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+        }
+
+        @Override
+        public void setColorFilter(@Nullable ColorFilter colorFilter) {
+        }
+
+        @Deprecated
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
         }
     }
 
@@ -1619,6 +1790,24 @@ public final class PageAmbientColors {
 
     private static final int[] pageLocation = new int[2];
 
+    private static long packLocation(int[] location) {
+        return ((long) location[0] << 32) | (location[1] & 0xFFFFFFFFL);
+    }
+
+    /**
+     * The glow of a view depends on where it is in the window, but a view that is moved without
+     * a layout, as the tabs of a channel while its header collapses, is not drawn again.
+     */
+    private static void redrawMoved(View root) {
+        int[] location = new int[2];
+        for (Map.Entry<View, Long> entry : drawnLocations.entrySet()) {
+            View view = entry.getKey();
+            if (view == null || !view.isShown() || !isInside(view, root)) continue;
+            view.getLocationInWindow(location);
+            if (packLocation(location) != entry.getValue()) view.invalidate();
+        }
+    }
+
     /**
      * Draws the background with the part of the glow of the page behind it over it.
      *
@@ -1638,6 +1827,7 @@ public final class PageAmbientColors {
             return;
         }
         view.getLocationInWindow(overlayLocation);
+        drawnLocations.put(view, packLocation(overlayLocation));
         if (outsidePage) {
             View root = light.rootRef.get();
             if (root == null) return;
@@ -1701,7 +1891,7 @@ public final class PageAmbientColors {
     private static final class ColorLight extends ColorDrawable implements Overlay, Drawable.Callback {
         private final WeakReference<View> viewRef;
         @Nullable
-        private ColorDrawable original;
+        private final ColorDrawable original;
         final boolean opaque;
         boolean outsidePage;
         /** Draws nothing while a page glows. */
@@ -1886,6 +2076,7 @@ public final class PageAmbientColors {
             if (original != null) original.setColorFilter(colorFilter);
         }
 
+        @Deprecated
         @Override
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;

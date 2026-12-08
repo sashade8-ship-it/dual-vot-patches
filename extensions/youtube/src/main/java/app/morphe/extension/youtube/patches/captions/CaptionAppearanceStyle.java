@@ -23,12 +23,14 @@ import android.text.style.MetricAffectingSpan;
 import android.text.style.ReplacementSpan;
 import android.view.accessibility.CaptioningManager;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.util.Arrays;
 import java.util.StringJoiner;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.Utils;
 import app.morphe.extension.youtube.settings.Settings;
 
 /** Per-field overrides. An absent override leaves the native/publisher result intact. */
@@ -52,6 +54,8 @@ public final class CaptionAppearanceStyle {
     private static final int[] COLORS = {0xFFFFFF, 0, 0xFFFF00, 0x00FFFF, 0x00FF00, 0xFF0000, 0x0000FF};
     private static final String[] FONTS = {"sans-serif", "serif", "monospace", "sans-serif-condensed"};
     private static final int INHERIT = -1;
+    private static final int MIN_WEIGHT = 1;
+    private static final int BOLD_WEIGHT = 700;
     public static final CaptionAppearanceStyle DEFAULT = new CaptionAppearanceStyle();
     private static volatile Cached single = new Cached("", DEFAULT);
     private static volatile Cached dual = single;
@@ -81,6 +85,10 @@ public final class CaptionAppearanceStyle {
     }
 
     public static Typeface fontSample(int index) {
+        if (CaptionCustomFont.isImported(index)) {
+            Typeface imported = CaptionCustomFont.current(index);
+            return imported == null ? Typeface.DEFAULT : imported;
+        }
         return Typeface.create(index == INHERIT ? null : FONTS[index], Typeface.NORMAL);
     }
 
@@ -96,7 +104,7 @@ public final class CaptionAppearanceStyle {
         try {
             for (Field field : FIELDS) {
                 int value = Integer.parseInt(fields[field.ordinal() + 1]);
-                if (value >= INHERIT && value <= field.max) style.values[field.ordinal()] = value;
+                if (validOption(field, value)) style.values[field.ordinal()] = value;
             }
         } catch (NumberFormatException ex) {
             Logger.printDebug(() -> "Invalid caption appearance style: " + setting, ex);
@@ -124,8 +132,13 @@ public final class CaptionAppearanceStyle {
 
     public int get(Field field) { return values[field.ordinal()]; }
 
+    private static boolean validOption(Field field, int value) {
+        return (value >= INHERIT && value <= field.max)
+                || (field == Field.FONT && CaptionCustomFont.isImported(value));
+    }
+
     public CaptionAppearanceStyle with(Field field, int value) {
-        if (value < INHERIT || value > field.max) throw new IllegalArgumentException(field.name());
+        if (!validOption(field, value)) throw new IllegalArgumentException(field.name());
         int[] copy = values.clone();
         copy[field.ordinal()] = value;
         return new CaptionAppearanceStyle(copy, sizeMultiplier);
@@ -179,12 +192,20 @@ public final class CaptionAppearanceStyle {
         return result;
     }
 
+    static boolean isNativePairFrame(StableCaptionBlocks.Frame frame) {
+        return frame != null && frame.nativeStyle && frame.state.nativePair != null;
+    }
+
     static CaptionAppearanceStyle forCue(Object cue) {
-        if (BilingualCaptionAppearance.independent() && cue instanceof StableCaptionBlocks.Cue nativeCue) {
-            StableCaptionBlocks.Frame frame = nativeCue.patch_getBlockFrame();
-            if (frame != null && frame.nativeStyle && frame.state.nativePair != null) {
-                return frame.secondaryNativeCaption() ? bilingualSecondary() : bilingualPrimary();
-            }
+        return forCue(cue, null);
+    }
+
+    static CaptionAppearanceStyle forCue(Object cue, StableCaptionBlocks.Frame frame) {
+        if (PublisherCaptionPolicy.protects(cue)) return DEFAULT;
+        if (BilingualCaptionAppearance.independent()) {
+            if (!isNativePairFrame(frame) && cue instanceof StableCaptionBlocks.Cue nativeCue)
+                frame = nativeCue.patch_getBlockFrame();
+            if (isNativePairFrame(frame)) return frame.secondaryNativeCaption() ? bilingualSecondary() : bilingualPrimary();
         }
         return current();
     }
@@ -206,15 +227,6 @@ public final class CaptionAppearanceStyle {
     int lineColor(int inherited) { return color(inherited, Field.LINE_COLOR, Field.LINE_OPACITY); }
     int windowColor(int inherited) { return color(inherited, Field.WINDOW_COLOR, Field.WINDOW_OPACITY); }
 
-    public static boolean hasAccessibilityOverrides(Context context) {
-        return declaredCaptionStyle(context, "accessibility_captioning_typeface") != null
-                || declaredCaptionStyle(context, "accessibility_captioning_foreground_color") != null
-                || hasUserBackgroundPreference(context, true)
-                || hasUserBackgroundPreference(context, false)
-                || hasUserEdgePreference(context)
-                || declaredCaptionStyle(context, "accessibility_captioning_edge_color") != null;
-    }
-
     /** Exposes the existing precedence to the editor without changing the resolved style. */
     public boolean isOverriddenByAndroid(Context context, Field field) {
         return switch (field) {
@@ -226,10 +238,8 @@ public final class CaptionAppearanceStyle {
 
     CaptionAppearanceStyle accessible(Context context) {
         CaptionAppearanceStyle result = this;
-        if (get(Field.FONT) != INHERIT) {
-            CaptioningManager.CaptionStyle system = declaredCaptionStyle(
-                    context, "accessibility_captioning_typeface");
-            if (system != null && system.getTypeface() != null) result = result.with(Field.FONT, INHERIT);
+        if (get(Field.FONT) != INHERIT && hasUserFontPreference(context)) {
+            result = result.with(Field.FONT, INHERIT);
         }
         if (overridesColor(Field.TEXT_COLOR, Field.TEXT_OPACITY)) {
             CaptioningManager.CaptionStyle system = declaredCaptionStyle(
@@ -239,7 +249,7 @@ public final class CaptionAppearanceStyle {
             }
         }
         if (get(Field.SHADOW) != INHERIT && (hasUserEdgePreference(context)
-                || declaredCaptionStyle(context, "accessibility_captioning_edge_color") != null)) {
+                || hasUserEdgeColorPreference(context))) {
             result = result.with(Field.SHADOW, INHERIT);
         }
         return result;
@@ -257,13 +267,19 @@ public final class CaptionAppearanceStyle {
                 ? windowColor(nativeColor) : nativeColor;
     }
 
+    /** An imported font that is missing or cannot be loaded keeps the native font. */
+    boolean hasFontOverride() {
+        int font = get(Field.FONT);
+        return font != INHERIT && (!CaptionCustomFont.isImported(font) || CaptionCustomFont.current(font) != null);
+    }
+
     boolean changesText() {
-        return sizeMultiplier != 1f || get(Field.FONT) != INHERIT || overridesColor(Field.TEXT_COLOR, Field.TEXT_OPACITY)
+        return sizeMultiplier != 1f || hasFontOverride() || overridesColor(Field.TEXT_COLOR, Field.TEXT_OPACITY)
                 || get(Field.SHADOW) != INHERIT;
     }
 
     CharSequence applyText(CharSequence text) {
-        if (text.length() == 0) return text;
+        if (Utils.isEmpty(text)) return text;
         boolean previous = text instanceof Spanned spans
                 && spans.nextSpanTransition(-1, text.length(), TextStyle.class) < text.length();
         if (!previous && !changesText()) return text;
@@ -347,20 +363,46 @@ public final class CaptionAppearanceStyle {
         return manager == null ? null : manager.getUserStyle();
     }
 
+    static boolean hasUserFontPreference(Context context) {
+        CaptioningManager.CaptionStyle style = declaredCaptionStyle(context, "accessibility_captioning_typeface");
+        return style != null && style.getTypeface() != null;
+    }
+
     static boolean hasUserEdgePreference(Context context) {
         CaptioningManager.CaptionStyle style = declaredCaptionStyle(context, "accessibility_captioning_edge_type");
         return style != null && style.hasEdgeType();
     }
 
+    static boolean hasUserEdgeColorPreference(Context context) {
+        CaptioningManager.CaptionStyle style = declaredCaptionStyle(context, "accessibility_captioning_edge_color");
+        return style != null && style.hasEdgeColor();
+    }
+
     final class TextStyle extends MetricAffectingSpan {
         boolean isOutline() { return hasOutline(); }
 
-        @Override public void updateMeasureState(TextPaint paint) {
+        @Override public void updateMeasureState(@NonNull TextPaint paint) {
             if (sizeMultiplier != 1f) paint.setTextSize(paint.getTextSize() * sizeMultiplier);
             int font = get(Field.FONT);
-            if (font != INHERIT) {
-                Typeface current = paint.getTypeface();
-                paint.setTypeface(Typeface.create(FONTS[font], current == null ? Typeface.NORMAL : current.getStyle()));
+            if (font == INHERIT) return;
+            Typeface current = paint.getTypeface();
+            int style = current == null ? Typeface.NORMAL : current.getStyle();
+            if (CaptionCustomFont.isImported(font)) {
+                Typeface customFont = CaptionCustomFont.current(font);
+                if (customFont != null) {
+                    // Preserve the imported font's own weight and slant as well as native emphasis.
+                    if (style == Typeface.NORMAL) {
+                        paint.setTypeface(customFont);
+                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                        paint.setTypeface(Typeface.create(customFont,
+                                Math.max(customFont.getWeight(), (style & Typeface.BOLD) != 0 ? BOLD_WEIGHT : MIN_WEIGHT),
+                                customFont.isItalic() || (style & Typeface.ITALIC) != 0));
+                    } else {
+                        paint.setTypeface(Typeface.create(customFont, style));
+                    }
+                }
+            } else {
+                paint.setTypeface(Typeface.create(FONTS[font], style));
             }
         }
 

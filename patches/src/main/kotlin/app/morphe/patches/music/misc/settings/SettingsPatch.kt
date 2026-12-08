@@ -7,12 +7,14 @@
 
 package app.morphe.patches.music.misc.settings
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.readXml
 import app.morphe.patcher.patch.resourceXml
 import app.morphe.patcher.util.cloneParameters
+import app.morphe.patcher.util.returnEarly
 import app.morphe.patches.all.misc.clone.setOrGetFallbackPackageName
 import app.morphe.patches.all.misc.crashlog.crashLogPatch
 import app.morphe.patches.all.misc.fix.openurllinks.removeLinkVerification
@@ -53,6 +55,8 @@ import app.morphe.util.inputStreamFromBundledResource
 import app.morphe.util.insertLiteralOverride
 
 private const val MUSIC_ACTIVITY_HOOK_CLASS = "Lapp/morphe/extension/music/settings/MusicActivityHook;"
+private const val SETTINGS_GROUP_CATEGORY_CLASS =
+    "Lapp/morphe/extension/shared/settings/preference/SettingsGroupCategory;"
 
 private val preferences = mutableSetOf<BasePreference>()
 
@@ -76,9 +80,6 @@ private val settingsResourcePatch = patch {
         copyResources(
             "settings",
             ResourceGroup("drawable",
-                // Icon of the About and screen info buttons of the toolbar, not of a screen.
-                "morphe_settings_screen_about.xml",
-                "morphe_settings_screen_about_bold.xml",
                 *PreferenceScreen.screenIconFiles
             ),
             ResourceGroup("layout",
@@ -231,6 +232,12 @@ val settingsPatch = patch(
                 "$MUSIC_ACTIVITY_HOOK_CLASS->useBoldIcons(Z)Z"
             )
         }
+
+        // Sections without titles when the menu icons are off, like the YouTube Music settings.
+        Fingerprint(
+            definingClass = SETTINGS_GROUP_CATEGORY_CLASS,
+            name = "hideTitleWithoutIcons"
+        ).method.returnEarly(true)
     }
 
     finalize {

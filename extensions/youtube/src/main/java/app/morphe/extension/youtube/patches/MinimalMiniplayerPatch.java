@@ -543,6 +543,14 @@ public final class MinimalMiniplayerPatch {
                     public boolean onTouch(View view, MotionEvent event) {
                         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                             held = PlayerType.getCurrent() == PlayerType.WATCH_WHILE_SLIDING_MINIMIZED_MAXIMIZED;
+                            if (!held && view.isClickable()) {
+                                // A clickable view takes the touch even when this lets it through. Before 21.39
+                                // YouTube leaves the container over the expanded page, with the size the bar
+                                // gave it, and once the page has shown a panel the container is in front of
+                                // the description, the buttons and the comments. The bar expands through
+                                // performClick(), which does not need it.
+                                view.setClickable(false);
+                            }
                             if (held) {
                                 keepTouchFromParent(view);
                             }
@@ -782,6 +790,14 @@ public final class MinimalMiniplayerPatch {
                 return currentBounds;
             }
 
+            // YouTube lays the miniplayer out again with the bounds the offscreen handler got back,
+            // which are already the bar. Taken as where YouTube rests the player, the margin would be
+            // taken off again while the navigation bar is away, and the bar would stop above the bottom.
+            if (barShapeApplied && PlayerType.getCurrent() == PlayerType.WATCH_WHILE_MINIMIZED
+                    && original.equals(currentBounds)) {
+                return original;
+            }
+
             // Prevents the video from anchoring into one of the display corners by spanning the
             // bounds to full display width, making the transition to miniplayer smoother.
             updateBarSpan();
@@ -879,8 +895,12 @@ public final class MinimalMiniplayerPatch {
         }
 
         // Above a snackbar, the margin it keeps above itself is the one between them.
+        // A keyboard covers the snackbar, so above the keyboard the bar only keeps its own margin.
+        WindowInsets insets = playerLayout == null ? null : playerLayout.getRootWindowInsets();
+        final boolean keyboardShown = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                && insets != null && insets.isVisible(WindowInsets.Type.ime());
         final int bottom = Math.min(dockedBottom, windowBottomFor(playerLayout))
-                - Math.max(BAR_MARGIN, bottomUiHeight);
+                - (keyboardShown ? BAR_MARGIN : Math.max(BAR_MARGIN, bottomUiHeight));
 
         updateBarSpan();
         barBounds.set(barSpan.left + BAR_MARGIN, bottom - BAR_HEIGHT,
@@ -1916,6 +1936,7 @@ public final class MinimalMiniplayerPatch {
         public void setColorFilter(@Nullable ColorFilter colorFilter) {
         }
 
+        @Deprecated
         @Override
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
