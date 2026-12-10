@@ -143,7 +143,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 #### Patches list
 
 <!-- PATCHES_START -->
-> **[v2.6.0-dev.8-dualvot.8.6.0](https://github.com/sashade8-ship-it/dual-vot-patches/releases/tag/v2.6.0-dev.8-dualvot.8.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;304 patches total
+> **[v2.6.0-dev.9-dualvot.8.6.0](https://github.com/sashade8-ship-it/dual-vot-patches/releases/tag/v2.6.0-dev.9-dualvot.8.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;304 patches total
 <details>
 <summary>📦 YouTube Music&nbsp;&nbsp;•&nbsp;&nbsp;70 patches</summary>
 <br>
@@ -234,7 +234,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;21.49.127 | 🧪&nbsp;21.47.484 | 🧪&nbsp;21.46.524 | 21.35.448 | 21.28.208 | 21.23.492 | 20.26.46 |
+| 🧪&nbsp;21.49.127-SECONDARY | 🧪&nbsp;21.47.484 | 🧪&nbsp;21.46.524 | 21.35.448 | 21.28.208 | 21.23.492 | 20.26.46 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
