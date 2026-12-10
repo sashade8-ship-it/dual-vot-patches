@@ -551,10 +551,6 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_seekbar_thumbnail_preview_title">Enable seekbar thumbnails</string>
     <string name="morphe_seekbar_thumbnail_preview_summary">Shows a video thumbnail while dragging the seekbar</string>
 
-    <!-- interaction.seekbar.smoothSeekbarPatch -->
-    <string name="morphe_smooth_seekbar_title">Enable smooth seekbar</string>
-    <string name="morphe_smooth_seekbar_summary">The seekbar progress moves continuously while the video plays, instead of jumping once per second</string>
-
     <!-- interaction.swipecontrols.swipeControlsPatch -->
     <string name="morphe_swipe_zones_category_title">Zones</string>
     <string name="morphe_swipe_seek_category_title">Seeking</string>
@@ -708,6 +704,13 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <string name="morphe_disable_toolbar_navigation_tabs_summary">Shows Subscriptions in the navigation bar, if YouTube moves it to a tab at the top of Home</string>
     <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
     <string name="morphe_hide_home_button_title">Hide Home button</string>
+    <!-- 'You' should be translated using the same localized wording YouTube displays for the tab. -->
+    <string name="morphe_hide_you_button_title">Hide You button</string>
+    <string name="morphe_hide_you_button_user_dialog_message">"This hides the \'You\' button, which is used to access Settings.
+
+To access Settings, enable the Settings button via:
+• Navigation → Navigation bar → Show Settings button
+• Navigation → Toolbar → Show Settings button"</string>
     <string name="morphe_hide_navigation_bar_user_dialog_message">"This completely hides the navigation bar, including the \'You\' tab.
 
 To access Settings, enable the Settings button via Navigation → Toolbar → Show Settings button"</string>
@@ -991,7 +994,7 @@ A transcript must be available. SRT and WebVTT use its available timestamps; exp
     <string name="morphe_copy_transcript_timestamps_summary">Each line of a copied transcript starts with its time</string>
     <string name="morphe_copy_transcript_chapters_title">Include chapters</string>
     <string name="morphe_copy_transcript_chapters_summary">A copied transcript has the title of each chapter before its lines</string>
-    <string name="morphe_copy_transcript_chapter_number">Chapter %1$d</string>
+    <string name="morphe_copy_transcript_chapter_number">Chapter %1$s</string>
     <string name="morphe_copy_transcript_language_title">Language</string>
     <string name="morphe_copy_transcript_auto_generated">%s (auto-generated)</string>
 
@@ -1710,6 +1713,7 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <!-- layout.hide.shorts.hideShortsComponentsPatch -->
     <string name="morphe_disable_shorts_double_tap_to_like_title">Disable double-tap to like</string>
     <string name="morphe_disable_shorts_horizontal_swiping_title">Disable horizontal swiping</string>
+    <string name="morphe_disable_shorts_vertical_swiping_title">Disable vertical swiping</string>
     <string name="morphe_hide_shorts_action_button_labels_title">Hide action button labels</string>
     <string name="morphe_hide_shorts_ai_button_title">Hide AI button</string>
     <string name="morphe_hide_shorts_auto_dubbed_label_title">Hide \'Auto-dubbed\' label</string>
@@ -1840,6 +1844,12 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_niconico_comments_display_area_summary">How much of the player, from the top, the comments use. Lower values keep the lower part of the video clear</string>
     <string name="morphe_niconico_comments_ended_premieres_title">Show on ended Premieres</string>
     <string name="morphe_niconico_comments_ended_premieres_summary">Chat replay of Premieres that have ended</string>
+    <string name="morphe_niconico_comments_filter_title">Comment filter</string>
+    <string name="morphe_niconico_comments_filter_all">All comments</string>
+    <string name="morphe_niconico_comments_filter_emoji_only">Emoji only</string>
+    <string name="morphe_niconico_comments_filter_text_only">Text only</string>
+    <string name="morphe_niconico_comments_font_color_title">Comment font color</string>
+    <string name="morphe_niconico_comments_font_color_summary">Set the hex color of regular comments</string>
     <string name="morphe_niconico_comments_font_size_title">Comment font size</string>
     <string name="morphe_niconico_comments_font_size_summary">Text size of the comments (12-40 sp)</string>
     <string name="morphe_niconico_comments_hide_crowded_title">Hide comments that would overlap</string>
@@ -1871,6 +1881,9 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <string name="morphe_niconico_comments_timed_comments_summary">On videos without a chat, top comments that contain a time such as 1:23 are shown at that time</string>
     <string name="morphe_niconico_comments_timed_comments_with_replay_title">Show timed comments with chat replay</string>
     <string name="morphe_niconico_comments_timed_comments_with_replay_summary">On replays of live streams and Premieres, timed comments are also shown with the chat</string>
+    <string name="morphe_niconico_comments_translate_title">Translate comments</string>
+    <string name="morphe_niconico_comments_translate_summary">Translates foreign language comments before showing them on screen</string>
+    <string name="morphe_niconico_comments_translation_title">Translation</string>
     <string name="morphe_niconico_comments_travel_duration_title">Travel duration</string>
     <string name="morphe_niconico_comments_travel_duration_summary">How many seconds comments take to cross the screen. Lower values move faster</string>
     <string name="morphe_niconico_comments_video_types_title">Video types</string>

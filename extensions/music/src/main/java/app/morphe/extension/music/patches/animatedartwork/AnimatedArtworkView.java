@@ -13,13 +13,19 @@
 package app.morphe.extension.music.patches.animatedartwork;
 
 import android.annotation.SuppressLint;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.Shader;
 import android.graphics.SurfaceTexture;
 import android.graphics.drawable.ShapeDrawable;
 import android.graphics.drawable.shapes.RectShape;
 import android.media.MediaPlayer;
+import android.graphics.drawable.Drawable;
 import android.view.Surface;
 import android.view.TextureView;
 import android.view.View;
@@ -28,6 +34,7 @@ import android.view.ViewParent;
 import android.view.ViewTreeObserver;
 import android.widget.ImageView;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.io.File;
@@ -72,6 +79,54 @@ final class AnimatedArtworkView extends TextureView
 
     private static final int IMAGE_ALPHA_TRANSPARENT = 0;
     private static final int IMAGE_ALPHA_OPAQUE = 255;
+
+    /**
+     * Darkens only the top and bottom edges of a Canvas so white player controls remain legible
+     * over bright frames. The controls are drawn above this TextureView and stay undimmed.
+     */
+    private static final class PlayerBackgroundScrimDrawable extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        PlayerBackgroundScrimDrawable() {
+            paint.setShader(new LinearGradient(0, 0, 0, 1,
+                    new int[]{
+                            0x55000000, 0x36000000, Color.TRANSPARENT, Color.TRANSPARENT,
+                            0x2A000000, 0x4D000000, 0x66000000
+                    },
+                    new float[]{0f, 0.06f, 0.20f, 0.48f, 0.58f, 0.76f, 1f},
+                    Shader.TileMode.CLAMP));
+        }
+
+        @Override
+        public void draw(@NonNull Canvas canvas) {
+            Rect bounds = getBounds();
+            if (bounds.isEmpty()) return;
+
+            canvas.save();
+            canvas.translate(bounds.left, bounds.top);
+            canvas.scale(bounds.width(), bounds.height());
+            canvas.drawRect(0, 0, 1, 1, paint);
+            canvas.restore();
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            paint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(@Nullable android.graphics.ColorFilter colorFilter) {
+            paint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Deprecated
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
 
     private record ClipState(ViewGroup group, boolean clipChildren, boolean clipToPadding,
                              boolean clipToOutline) {
@@ -157,6 +212,9 @@ final class AnimatedArtworkView extends TextureView
 
         // The background video is fit into the player page, so the page shows next to it.
         setOpaque(!playerBackground);
+        if (playerBackground) {
+            setForeground(new PlayerBackgroundScrimDrawable());
+        }
         setAlpha(0);
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setSurfaceTextureListener(this);
@@ -200,7 +258,7 @@ final class AnimatedArtworkView extends TextureView
      * @return If this view plays the file over the thumbnail.
      */
     boolean shows(@Nullable ImageView thumbnail, @Nullable File file, boolean playerBackground) {
-        return this.thumbnail == thumbnail && this.file.equals(file)
+        return thumbnail != null && this.thumbnail == thumbnail && this.file.equals(file)
                 && this.playerBackground == playerBackground && getParent() == thumbnail.getParent();
     }
 
@@ -395,7 +453,7 @@ final class AnimatedArtworkView extends TextureView
     }
 
     @Override
-    public void onSurfaceTextureAvailable(SurfaceTexture surfaceTexture, int width, int height) {
+    public void onSurfaceTextureAvailable(@NonNull SurfaceTexture surfaceTexture, int width, int height) {
         try {
             if (file.exists()) {
                 startPlayer(surfaceTexture);
@@ -411,18 +469,18 @@ final class AnimatedArtworkView extends TextureView
     }
 
     @Override
-    public void onSurfaceTextureSizeChanged(SurfaceTexture surfaceTexture, int width, int height) {
+    public void onSurfaceTextureSizeChanged(@NonNull SurfaceTexture surfaceTexture, int width, int height) {
         applyCenterCrop();
     }
 
     @Override
-    public boolean onSurfaceTextureDestroyed(SurfaceTexture surfaceTexture) {
+    public boolean onSurfaceTextureDestroyed(@NonNull SurfaceTexture surfaceTexture) {
         releasePlayer();
         return true;
     }
 
     @Override
-    public void onSurfaceTextureUpdated(SurfaceTexture surfaceTexture) {
+    public void onSurfaceTextureUpdated(@NonNull SurfaceTexture surfaceTexture) {
     }
 
     private void startPlayer(SurfaceTexture surfaceTexture) throws IOException {

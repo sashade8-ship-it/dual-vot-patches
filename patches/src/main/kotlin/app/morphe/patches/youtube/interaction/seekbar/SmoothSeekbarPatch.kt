@@ -13,9 +13,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addInstructionsAtControlFlowLabel
 import app.morphe.patcher.util.addPatchInterface
-import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.youtube.misc.extension.sharedExtensionPatch
-import app.morphe.patches.youtube.misc.settings.PreferenceScreen
 import app.morphe.patches.youtube.misc.settings.settingsPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
 import app.morphe.patches.youtube.video.information.SeekFingerprint
@@ -29,7 +27,7 @@ private const val EXTENSION_PROGRESS_BAR_INTERFACE =
     $$"Lapp/morphe/extension/youtube/patches/SmoothSeekbarPatch$ProgressBar;"
 
 val smoothSeekbarPatch = patch(
-    description = "Adds an option to move the seekbar progress continuously while the video plays."
+    description = "Moves the seekbar progress continuously while the video plays, unless the animations are forced off."
 ) {
     dependsOn(
         sharedExtensionPatch,
@@ -41,10 +39,6 @@ val smoothSeekbarPatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     execute {
-        PreferenceScreen.SEEKBAR.addPreferences(
-            SwitchPreference("morphe_smooth_seekbar", summary = true)
-        )
-
         // The scale of the seekbar: the played part is drawn at the time played since the time
         // of the last progress update.
         SeekbarProgressScaleFingerprint.let {
@@ -84,10 +78,23 @@ val smoothSeekbarPatch = patch(
                 val copyIndex = it.instructionMatches.last().index
                 val playedRectRegister = getInstruction<OneRegisterInstruction>(copyIndex).registerA
 
+                // The later index first, so the earlier one is not shifted.
                 addInstruction(
                     copyIndex + 1,
                     "invoke-static { v$seekbarRegister, v$playedRectRegister }, $EXTENSION_CLASS->" +
                             "setPlayedRect(Landroid/view/View;Landroid/graphics/Rect;)V"
+                )
+
+                // The buffered part is drawn from a copy, which moves with a transition,
+                // as the seekbar also limits the thumb to the buffered part it keeps.
+                val bufferedIndex = it.instructionMatches[1].index
+                val bufferedRectRegister = getInstruction<TwoRegisterInstruction>(bufferedIndex).registerA
+                addInstructions(
+                    bufferedIndex,
+                    """
+                        invoke-static { v$seekbarRegister, v$bufferedRectRegister }, $EXTENSION_CLASS->getBufferedRect(Landroid/view/View;Landroid/graphics/Rect;)Landroid/graphics/Rect;
+                        move-result-object v$bufferedRectRegister
+                    """
                 )
             }
         }

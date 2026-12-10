@@ -284,7 +284,7 @@ Untuk masuk, tekan lanjutkan di bawah"</string>
   <string name="morphe_video_effects_custom_error_message">"Video ditampilkan tanpa efek sampai kode diperbaiki. Berikan kesalahan ini kepada AI yang menulis kodenya:
 
 %s"</string>
-  <string name="morphe_video_effects_custom_cut_off_message">"Kode berakhir di dalam fungsi atau komentar, jadi kemungkinan terpotong saat disalin atau ditempel. Teks yang ditempel dapat terpotong pada %d karakter.
+  <string name="morphe_video_effects_custom_cut_off_message">"Kode berakhir di dalam fungsi atau komentar, jadi kemungkinan terpotong saat disalin atau ditempel. Teks yang ditempel dapat terpotong pada %s karakter.
 
 Minta kode yang lebih pendek kepada AI, atau tempel kode dalam beberapa bagian."</string>
   <string name="morphe_video_effects_custom_copy_error">Kesalahan penyalinan</string>

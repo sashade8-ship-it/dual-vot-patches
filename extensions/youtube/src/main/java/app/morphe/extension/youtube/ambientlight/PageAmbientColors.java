@@ -54,6 +54,7 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.theme.ThemeUtils;
+import app.morphe.extension.youtube.patches.FeedCardLayoutPatch;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.NavigationBar;
 import app.morphe.extension.youtube.shared.PlayerType;
@@ -129,6 +130,8 @@ public final class PageAmbientColors {
     private static final int BLUR_BELOW_THUMBNAIL = 1;
     /** Further down, the image is the background of the metadata of the card. */
     private static final int BLUR_BEHIND_METADATA = 2;
+    /** Litho has not mounted the thumbnail, which is above the top of the list. */
+    private static final int BLUR_UNKNOWN = 3;
 
     private static final Handler handler = new Handler(Looper.getMainLooper());
     private static final Map<Object, Page> fragmentPages = new WeakHashMap<>();
@@ -598,7 +601,14 @@ public final class PageAmbientColors {
         PageLight handover = null;
         for (PageLight light : lights.values()) {
             View root = light.rootRef.get();
-            if (root == null || !light.isLit() || !light.hasColors || !root.isShown()) continue;
+            if (root == null || !light.isLit() || !light.hasColors) continue;
+            // A page hidden by another page, such as the search page sliding in over it,
+            // is still drawn until its animation ends.
+            View view = root;
+            while (view != null && (view.getVisibility() == View.VISIBLE || view.getAnimation() != null)) {
+                view = parentOf(view);
+            }
+            if (view != null || !root.isAttachedToWindow()) continue;
             if (light.isCurrent()) return light;
             if (light.isHandingOver()) handover = light;
         }
@@ -643,7 +653,12 @@ public final class PageAmbientColors {
             final int pageColor = ThemeUtils.getAppBackgroundColor();
             // The page color, a darker one, and a slightly raised one, which is drawn as a
             // translucent fill, as the Enhanced ambient mode does on the watch page.
-            final int replacement = AmbientLightMath.seeThroughColor(color, pageColor, pageColor);
+            // The cards of the feed card layout have the page color with the light theme,
+            // and they stay opaque instead, otherwise they blend into the page.
+            final int seeThrough = AmbientLightMath.seeThroughColor(color, pageColor, pageColor);
+            final int replacement = seeThrough == 0 && FeedCardLayoutPatch.cardBackgrounds.containsKey(drawable)
+                    ? color
+                    : seeThrough;
             if (Looper.myLooper() != Looper.getMainLooper()) {
                 if (replacement != color) {
                     final Drawable pending = drawable;
@@ -842,6 +857,8 @@ public final class PageAmbientColors {
         private final Drawable original;
         private Page page = Page.NONE;
         private boolean scrollSamplePending;
+        /** The page scrolled since the last frame. */
+        private boolean scrolled;
         /** The window position of the banner of a channel when it was first found, or else -1. */
         private int bannerTop = -1;
 
@@ -885,6 +902,9 @@ public final class PageAmbientColors {
         private final ViewTreeObserver.OnScrollChangedListener scrollListener = this::onScrolled;
         private boolean listening;
         private final int[] location = new int[2];
+        /** Bounds of the inline preview player clipped out on the last draw, in root coordinates. */
+        private final Rect drawnInlinePlayerClip = new Rect();
+        private final Rect inlinePlayerClip = new Rect();
 
         PageLight(View root) {
             rootRef = new WeakReference<>(root);
@@ -1037,8 +1057,19 @@ public final class PageAmbientColors {
                             isOverlay(view));
                     if (overlay != null) view.setBackground(overlay);
                 }
+                // Litho mounts the images of a row while the list scrolls, without a layout.
+                if (scrolled) {
+                    scrolled = false;
+                    fadeThumbnailBlurs(root, root, 0);
+                }
                 updateLithoDrawables(root);
                 redrawMoved(root);
+                // Inline preview playback starts, moves, and stops without invalidating the page.
+                inlinePlayerBounds(root, inlinePlayerClip);
+                if (!inlinePlayerClip.equals(drawnInlinePlayerClip)) {
+                    invalidateSelf();
+                    root.invalidate();
+                }
             } catch (Exception ex) {
                 Logger.printException(() -> "onPreDraw failure", ex);
             }
@@ -1053,6 +1084,7 @@ public final class PageAmbientColors {
          * A feed follows the images in view while it is scrolled, and not only once it stopped.
          */
         private void onScrolled() {
+            scrolled = true;
             View root = rootRef.get();
             if (page != Page.FEED || root == null || !root.isShown() || !isCurrent()) return;
             if (!scrollSamplePending) {
@@ -1320,7 +1352,11 @@ public final class PageAmbientColors {
             // glow, so that the glow of the page below does not show through the one above.
             final boolean handingOver = drawn && handoverFragmentRef.get() != null;
             final int saveCount = canvas.save();
-            if (drawn) clipOutInlinePlayer(canvas, root);
+            if (drawn) {
+                clipOutInlinePlayer(canvas, root);
+            } else {
+                drawnInlinePlayerClip.setEmpty();
+            }
             if (handingOver) {
                 fillPaint.setColor(ThemeUtils.getAppBackgroundColor() | 0xFF000000);
                 canvas.drawRect(getBounds(), fillPaint);
@@ -1341,6 +1377,14 @@ public final class PageAmbientColors {
          * The glow is not drawn there, or it would tint the video.
          */
         private void clipOutInlinePlayer(Canvas canvas, View root) {
+            inlinePlayerBounds(root, drawnInlinePlayerClip);
+            if (!drawnInlinePlayerClip.isEmpty()) {
+                canvas.clipOutRect(drawnInlinePlayerClip);
+            }
+        }
+
+        private void inlinePlayerBounds(View root, Rect out) {
+            out.setEmpty();
             View container = inlinePlayerContainerRef.get();
             if (container == null || !container.isAttachedToWindow()) {
                 container = INLINE_PLAYER_CONTAINER_ID == 0
@@ -1355,11 +1399,20 @@ public final class PageAmbientColors {
             final int rootY = location[1];
             for (int i = 0, count = group.getChildCount(); i < count; i++) {
                 View player = group.getChildAt(i);
-                if (player.getVisibility() != View.VISIBLE || player.getWidth() == 0) continue;
+                if (player.getVisibility() != View.VISIBLE || player.getWidth() == 0 || player.getHeight() == 0) {
+                    continue;
+                }
                 player.getLocationInWindow(location);
                 final int left = location[0] - rootX;
                 final int top = location[1] - rootY;
-                canvas.clipOutRect(left, top, left + player.getWidth(), top + player.getHeight());
+                final int width = Math.round(player.getWidth() * player.getScaleX());
+                final int height = Math.round(player.getHeight() * player.getScaleY());
+                if (width <= 0 || height <= 0) continue;
+                if (out.isEmpty()) {
+                    out.set(left, top, left + width, top + height);
+                } else {
+                    out.union(left, top, left + width, top + height);
+                }
             }
         }
 
@@ -1580,12 +1633,23 @@ public final class PageAmbientColors {
     private static void fadeThumbnailBlur(ImageView view, View root) {
         if (thumbnailBlurs.containsKey(view) || view.getForeground() != null) return;
         final int kind = thumbnailBlurKind(view, root);
-        if (kind == BLUR_NONE) return;
+        if (kind == BLUR_NONE || kind == BLUR_UNKNOWN) return;
         ThumbnailBlurFade fade = new ThumbnailBlurFade(view, kind);
         thumbnailBlurs.put(view, fade);
         view.setForeground(fade);
         // The fade takes away from what the view draws, and not from the page under it.
         view.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+    }
+
+    private static void fadeThumbnailBlurs(View view, View root, int depth) {
+        if (depth > MAX_PAGE_DEPTH || view.getVisibility() != View.VISIBLE) return;
+        if (view instanceof ImageView image) {
+            fadeThumbnailBlur(image, root);
+        } else if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                fadeThumbnailBlurs(group.getChildAt(i), root, depth + 1);
+            }
+        }
     }
 
     /** Litho uses its image views again for other images. */
@@ -1594,6 +1658,8 @@ public final class PageAmbientColors {
             if (view == null || !isInside(view, root)) continue;
             ThumbnailBlurFade fade = thumbnailBlurs.get(view);
             final int kind = thumbnailBlurKind(view, root);
+            // The image keeps its fade while its thumbnail is above the top of the list.
+            if (kind == BLUR_UNKNOWN) continue;
             if (kind != BLUR_NONE) {
                 if (fade != null && fade.kind != kind) {
                     fade.kind = kind;
@@ -1615,6 +1681,9 @@ public final class PageAmbientColors {
 
     /**
      * An image as wide as the page and much less high, below a thumbnail of the same row.
+     * Litho mounts only what the list shows, so the thumbnail of a row that starts above the top
+     * of the list is not there. The converted cards have no blurred image of the thumbnail, only
+     * the avatar glow behind the metadata.
      */
     private static int thumbnailBlurKind(ImageView view, View root) {
         final int width = view.getWidth();
@@ -1625,17 +1694,24 @@ public final class PageAmbientColors {
             return BLUR_NONE;
         }
         View row = view;
+        View list;
+        boolean inCard = false;
         while (true) {
-            View parent = parentOf(row);
-            if (parent == null || parent == root) return BLUR_NONE;
-            if (parent instanceof RecyclerView) break;
-            row = parent;
+            if (FeedCardLayoutPatch.isCardLabel(row.getContentDescription())) inCard = true;
+            list = parentOf(row);
+            if (list == null || list == root) return BLUR_NONE;
+            if (list instanceof RecyclerView) break;
+            row = list;
         }
         int[] location = new int[2];
         view.getLocationInWindow(location);
         final int top = location[1];
         View thumbnail = findThumbnailAbove(row, view, top, width);
-        if (thumbnail == null) return BLUR_NONE;
+        if (thumbnail == null) {
+            ViewGroup group = (ViewGroup) list;
+            if (row.getTop() >= (group.getClipToPadding() ? group.getPaddingTop() : 0)) return BLUR_NONE;
+            return inCard ? BLUR_BEHIND_METADATA : BLUR_UNKNOWN;
+        }
         thumbnail.getLocationInWindow(location);
         return top - (location[1] + thumbnail.getHeight()) <= THUMBNAIL_BLUR_GAP
                 ? BLUR_BELOW_THUMBNAIL

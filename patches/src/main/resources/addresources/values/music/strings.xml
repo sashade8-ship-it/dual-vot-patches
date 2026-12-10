@@ -267,20 +267,21 @@ Pausing crossfade to watch a music video can leave some videos black. Pausing cr
     <string name="morphe_music_pause_when_muted_title">Pause when muted</string>
     <string name="morphe_music_pause_when_muted_summary">Pauses playback when the system volume is muted and resumes it when the volume is raised</string>
 
-    <!-- interaction.sonos.sonosCastPatch -->
-    <string name="morphe_music_sonos_cast_title">Sonos Cast</string>
-    <string name="morphe_music_sonos_cast_summary">The Cast button can also stream to Sonos and other UPnP speakers on your Wi-Fi network</string>
-    <string name="morphe_music_sonos_cast_sheet_title">Connect to a device</string>
-    <string name="morphe_music_sonos_cast_searching">Searching for speakers on your Wi-Fi network…</string>
-    <string name="morphe_music_sonos_cast_choose_speaker">Choose a speaker on your Wi-Fi network</string>
-    <string name="morphe_music_sonos_cast_casting_to">Casting to %s</string>
-    <string name="morphe_music_sonos_cast_connected">Connected</string>
-    <string name="morphe_music_sonos_cast_disconnect">Disconnect</string>
-    <string name="morphe_music_sonos_cast_speakers_header">Speakers on Wi-Fi</string>
-    <string name="morphe_music_sonos_cast_active">Active</string>
-    <string name="morphe_music_sonos_cast_google_cast">Google Cast</string>
-    <string name="morphe_music_sonos_cast_google_cast_summary">Chromecast, Nest and Google TV devices</string>
-    <string name="morphe_music_sonos_cast_connection_failed">Could not connect to %s</string>
+    <!-- interaction.casting.castingPatch -->
+    <string name="morphe_music_casting_title">Casting</string>
+    <string name="morphe_music_casting_summary">The Cast button can also cast without ads to Cast devices, and stream to Sonos and other UPnP speakers on your Wi-Fi network</string>
+    <string name="morphe_music_casting_sheet_title">Connect to a device</string>
+    <string name="morphe_music_casting_searching">Searching for speakers on your Wi-Fi network…</string>
+    <string name="morphe_music_casting_choose_speaker">Choose a speaker on your Wi-Fi network</string>
+    <string name="morphe_music_casting_to">Casting to %s</string>
+    <string name="morphe_music_casting_connected">Connected</string>
+    <string name="morphe_music_casting_disconnect">Disconnect</string>
+    <string name="morphe_music_casting_speakers_header">Speakers on Wi-Fi</string>
+    <string name="morphe_music_casting_active">Active</string>
+    <string name="morphe_music_casting_google_cast">Google Cast</string>
+    <string name="morphe_music_casting_google_cast_summary">Chromecast, Nest and Google TV devices</string>
+    <string name="morphe_music_casting_cast_device">Cast device, no ads</string>
+    <string name="morphe_music_casting_connection_failed">Could not connect to %s</string>
 
     <!-- video.speed.playbackSpeedPatch -->
     <string name="morphe_music_playback_speed_title">Playback speed</string>
@@ -671,7 +672,9 @@ The database is licensed under the ODC Open Database License (ODbL). Entries fro
     <string name="morphe_music_animated_artwork_priority_entry_spotify_canvas">Spotify Canvas</string>
     <string name="morphe_music_animated_artwork_priority_entry_apple_music">Apple Music</string>
     <string name="morphe_music_animated_artwork_priority_entry_yandex_music">Yandex Music</string>
-    <string name="morphe_music_animated_artwork_about_summary">&lt;b>Spotify Canvas&lt;/b>&lt;br>Shows the looping Canvas video as the player background. Uses your Spotify token, the same as Spotify lyrics.&lt;br>&lt;br>&lt;b>Apple Music artwork&lt;/b>&lt;br>Shows the animated album artwork over the player artwork.&lt;br>&lt;br>&lt;b>Yandex Music video shots&lt;/b>&lt;br>Shows the looping video shot as the player background. No account is needed, but Yandex Music is not available in all countries.&lt;br>&lt;br>&lt;b>Preferred artwork&lt;/b>&lt;br>If more than one is enabled, the preferred artwork is used when the song has it. Animated artwork is not shown while the player shows a video.&lt;br>&lt;br>&lt;b>Disclaimer&lt;/b>&lt;br>Spotify Canvas uses an unofficial Spotify API with your Spotify account. Use it with caution.</string>
+    <string name="morphe_music_glass_action_buttons_title">Glass action buttons</string>
+    <string name="morphe_music_glass_action_buttons_summary">Shows the action buttons of the player, such as like and share, with a glass style, so they stay readable over animated artwork</string>
+    <string name="morphe_music_animated_artwork_about_summary">&lt;b>Spotify Canvas&lt;/b>&lt;br>Shows the looping Canvas video as the player background. Uses your Spotify token, the same as Spotify lyrics.&lt;br>&lt;br>&lt;b>Apple Music artwork&lt;/b>&lt;br>Shows the animated album artwork over the player artwork.&lt;br>&lt;br>&lt;b>Yandex Music video shots&lt;/b>&lt;br>Shows the looping video shot as the player background. No account is needed, but Yandex Music is not available in all countries.&lt;br>&lt;br>&lt;b>Preferred artwork&lt;/b>&lt;br>If more than one is enabled, the preferred artwork is used when the song has it. Animated artwork is not shown while the player shows a video.&lt;br>&lt;br>&lt;b>Glass action buttons&lt;/b>&lt;br>Draws the action buttons of the player, such as like and share, as glass capsules. Works with or without animated artwork.&lt;br>&lt;br>&lt;b>Disclaimer&lt;/b>&lt;br>Spotify Canvas uses an unofficial Spotify API with your Spotify account. Use it with caution.</string>
     <!-- layout.lyrics.lyricsPatch -->
     <string name="morphe_music_lyrics_device_unavailable">Lyrics are not available for this device file.</string>
     <string name="morphe_music_lyrics_enabled_title">Use third-party lyrics</string>
@@ -1014,7 +1017,7 @@ Required cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISID
     <string name="morphe_music_lyrics_panel_bg_photo_applied">Custom lyrics background photo saved</string>
     <string name="morphe_music_lyrics_appearance_separate_title">Separate panel and fullscreen</string>
     <string name="morphe_music_lyrics_bg_separate_summary">Use different background styles for the lyrics panel and fullscreen</string>
-    <string name="morphe_music_lyrics_text_color_separate_summary">Use different text colors for the lyrics panel and fullscreen</string>
+    <string name="morphe_music_lyrics_text_color_separate_summary">Use different text size and color for the lyrics panel and fullscreen</string>
     <string name="morphe_music_lyrics_surface_panel">Panel</string>
     <string name="morphe_music_lyrics_surface_fullscreen">Fullscreen</string>
     <string name="morphe_music_lyrics_surface_pair_summary">Panel: %1$s · Fullscreen: %2$s</string>
@@ -1023,8 +1026,6 @@ Required cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISID
     <string name="morphe_music_lyrics_panel_bg_dynamic_static">Dynamic (Static)</string>
     <string name="morphe_music_lyrics_panel_bg_off">Off (App default)</string>
     <string name="morphe_music_lyrics_panel_bg_scope_both">Fullscreen &amp; panel</string>
-    <string name="morphe_music_lyrics_text_color_title">Lyrics text color</string>
-    <string name="morphe_music_lyrics_text_color_summary">Customize lyrics text color for panel and fullscreen</string>
     <string name="morphe_music_lyrics_text_color_swatch_label">Text color</string>
     <string name="morphe_music_lyrics_text_color_auto">Album color</string>
     <string name="morphe_music_lyrics_text_color_preset_1">Amber</string>
@@ -1034,28 +1035,13 @@ Required cookies: SID, HSID, SSID, SAPISID, __Secure-3PAPISID, __Secure-1PAPISID
     <string name="morphe_music_lyrics_text_color_preset_5">Lavender</string>
     <string name="morphe_music_lyrics_text_color_preset_6">Warm white</string>
     <string name="morphe_music_lyrics_text_color_preset_7">Black</string>
+    <string name="morphe_music_lyrics_duet_palette">Edit duet colors</string>
     <string name="morphe_music_lyrics_duet_colors_title">Duet vocal colors</string>
-    <string name="morphe_music_lyrics_duet_colors_summary">Color-code singers on duet tracks (v1, v2, v3+, and together lines)</string>
-    <string name="morphe_music_lyrics_duet_colors_toggle_title">Color-code duet singers</string>
-    <string name="morphe_music_lyrics_duet_colors_toggle_summary">Applies only when a song has multiple singers so solo tracks keep normal colors</string>
-    <string name="morphe_music_lyrics_duet_off">Off</string>
-    <string name="morphe_music_lyrics_duet_on">On</string>
-    <string name="morphe_music_lyrics_duet_role_label">Singer</string>
-    <string name="morphe_music_lyrics_duet_color_label">Color</string>
-    <string name="morphe_music_lyrics_duet_role_v1">Singer 1 (v1)</string>
-    <string name="morphe_music_lyrics_duet_role_v2">Singer 2 (v2)</string>
-    <string name="morphe_music_lyrics_duet_role_v3">Singer 3+ (v3+)</string>
-    <string name="morphe_music_lyrics_duet_role_group">Together (v1000)</string>
-    <string name="morphe_music_lyrics_duet_preview_v1">First singer on lead vocal</string>
-    <string name="morphe_music_lyrics_duet_preview_v2">Second singer answering back</string>
-    <string name="morphe_music_lyrics_duet_preview_v3">Third singer harmony line</string>
-    <string name="morphe_music_lyrics_duet_preview_group">Everyone singing together</string>
-    <string name="morphe_music_lyrics_duet_swap">Swap duet singer colors</string>
-    <string name="morphe_music_lyrics_duet_swapped">Swapped Singer 1 and Singer 2 colors</string>
-    <string name="morphe_music_lyrics_duet_restored">Restored default singer order</string>
     <string name="morphe_music_lyrics_preview_line_active">Current lyric line</string>
     <string name="morphe_music_lyrics_preview_line_translation">Translated or secondary line</string>
     <string name="morphe_music_lyrics_preview_line_next">Upcoming lyric line</string>
+    <string name="morphe_music_lyrics_preview_line_background">Background vocal</string>
+    <string name="morphe_music_lyrics_preview_line_background_translation">Background translated or secondary line</string>
     <string name="morphe_music_lyrics_mediasession_title">Show MediaSession Lyrics on lock screen</string>
     <string name="morphe_music_lyrics_mediasession_summary">Shows the current line on the lock screen, Android Auto and Bluetooth</string>
     <string name="morphe_music_lyrics_miniplayer_title">Show Miniplayer Lyrics</string>
@@ -1099,6 +1085,8 @@ Applies to both limits. At 1.75, four full-width characters count as 7."</string
     <string name="morphe_music_lyrics_mini_next_offset_ms_title">Miniplayer and MediaSession timing offset</string>
     <string name="morphe_music_lyrics_mini_next_offset_ms_summary">Shifts when the next line is shown in the Miniplayer and MediaSession. Use a negative value if lines show up late, for example on the lock screen</string>
     <string name="morphe_settings_music_lyrics_metadata_title">Filters</string>
+    <string name="morphe_music_lyrics_embedding_filter_title">Use LiteRT-LM similarity filter</string>
+    <string name="morphe_music_lyrics_embedding_filter_summary">Also removes lines and title decorations that match the filters you saved, using the downloaded on-device embedding model. Proper nouns and stopwords only protect text. Requires the AI search model; cannot be turned on until it is downloaded.</string>
     <string name="morphe_music_lyrics_custom_regex_title">Metadata regex</string>
     <string name="morphe_music_lyrics_custom_regex_summary">Regular expression applied to titles, artists, and albums before looking up lyrics and when scoring whether two titles match. Leave empty to disable both. The default removes common clutter like \"Official Video\", \"Remaster\", \"【插曲】\", and \"- Topic\"</string>
     <string name="morphe_music_lyrics_text_filter_title">Lyrics filter regex</string>
@@ -1111,8 +1099,9 @@ Applies to both limits. At 1.75, four full-width characters count as 7."</string
     <string name="morphe_music_lyrics_strip_trailing_punctuation_summary">Removes full stops, commas, colons and semicolons at the end of lyrics lines. Question marks, exclamation marks, ellipses, quotes and brackets are kept</string>
     <string name="morphe_music_lyrics_han_form_title">Chinese form conversion</string>
     <string name="morphe_music_lyrics_han_form_summary">When on, follows your translation target language to convert lyrics between Simplified and Traditional writing</string>
-    <string name="morphe_music_lyrics_text_size_title">Text size</string>
-    <string name="morphe_music_lyrics_text_size_summary">Size of the lyrics text</string>
+    <string name="morphe_music_lyrics_text_size_title">Text size and color</string>
+    <string name="morphe_music_lyrics_text_size_summary">Size and color of the lyrics text</string>
+    <string name="morphe_music_lyrics_text_size_section_label">Text size</string>
     <string name="morphe_music_lyrics_offset_ms_title">Global timing offset</string>
     <string name="morphe_music_lyrics_offset_ms_summary">Synced lyrics follow playback. If they drift, adjust the timing offset. Shift synced lyrics forwards or backwards. Use a positive value if the lyrics run ahead of the song</string>
     <string name="morphe_music_lyrics_offset_slider_hint">"Swipe horizontally to set a temporary offset
@@ -1201,6 +1190,7 @@ Lyrics come from third-party services that are not affiliated with, sponsored, o
     <string name="morphe_music_lyrics_ai_config_status_invalid_url">Base URL must start with http:// or https://</string>
     <string name="morphe_music_lyrics_ai_config_status_invalid">Settings incomplete or rejected by the provider</string>
     <string name="morphe_music_lyrics_ai_config_status_validating">Validating connection…</string>
+    <string name="morphe_music_lyrics_ai_gemini_nano_unavailable">Gemini Nano is not installed or not available on this device</string>
     <string name="morphe_music_lyrics_ai_config_status_connected">%1$s: Connected! (%2$s)</string>
     <string name="morphe_music_lyrics_ai_config_status_failed_reason">Connection failed: %s</string>
     <string name="morphe_music_lyrics_ai_config_test_connection">Test connection</string>
@@ -1272,11 +1262,11 @@ Turning crossfade on changes these settings for you. The app restarts when you l
     <string name="morphe_music_open_music_links_share_label">Play on YouTube Music</string>
     <string name="morphe_music_open_music_links_searching">Searching YouTube Music</string>
     <!-- Shown when only the first songs of a playlist can be read from the service, such as the first 100 songs of a Spotify playlist, or when the playlist has more than 500 songs. -->
-    <string name="morphe_music_open_music_links_playlist_partial">Only the first %1$d of the %2$d songs of the playlist can be played</string>
+    <string name="morphe_music_open_music_links_playlist_partial">Only the first %1$s of the %2$s songs of the playlist can be played</string>
     <!-- Number of playlist songs in the queue so far, out of all songs. Shown when the queue opens and every 25 songs, while the others are still searched. -->
-    <string name="morphe_music_open_music_links_playlist_progress">%1$d of %2$d songs loaded</string>
+    <string name="morphe_music_open_music_links_playlist_progress">%1$s of %2$s songs loaded</string>
     <!-- Number of playlist songs found on YouTube Music and added to the queue, out of all songs. -->
-    <string name="morphe_music_open_music_links_playlist_loaded">Playlist loaded: %1$d of %2$d songs found</string>
+    <string name="morphe_music_open_music_links_playlist_loaded">Playlist loaded: %1$s of %2$s songs found</string>
     <string name="morphe_music_open_music_links_not_found">Not found on YouTube Music</string>
     <string name="morphe_music_open_music_links_no_link">No Spotify, Apple Music or Deezer link found</string>
     <string name="morphe_music_background_audio_video_search_title">Search in the background</string>
@@ -1291,7 +1281,7 @@ Turning crossfade on changes these settings for you. The app restarts when you l
     <!-- video.audio.loudness.smartLoudnessPatch -->
     <string name="morphe_music_smart_loudness_title">Smart loudness control</string>
     <string name="morphe_music_smart_loudness_ai_hint">Normalizes track volume across quiet and loud songs from the player menu</string>
-    <string name="morphe_music_smart_loudness_summary">Adds Smart loudness control to the player menu to change the loudness target. Has no effect while streaming to a Sonos speaker or with loudness normalization disabled</string>
+    <string name="morphe_music_smart_loudness_summary">Adds Smart loudness control to the player menu to change the loudness target. Has no effect while streaming to a speaker or with loudness normalization disabled</string>
     <!-- LKFS is a unit of loudness. %s is a negative number. -->
     <string name="morphe_music_smart_loudness_target_value">%s LKFS</string>
     <string name="morphe_music_smart_loudness_target_title">Loudness target</string>
