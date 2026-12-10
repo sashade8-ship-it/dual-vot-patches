@@ -57,6 +57,7 @@ import app.morphe.patches.youtube.misc.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.misc.litho.filter.lithoFilterPatch
 import app.morphe.patches.youtube.misc.litho.node.treeNodeElementHookPatch
 import app.morphe.patches.youtube.misc.navigation.addBrowseIdHook
+import app.morphe.patches.youtube.misc.navigation.addBrowseResponseTabsHook
 import app.morphe.patches.youtube.misc.navigation.addSearchResultsHook
 import app.morphe.patches.youtube.misc.navigation.browseIdHookPatch
 import app.morphe.patches.youtube.misc.navigation.navigationBarHookPatch
@@ -65,6 +66,7 @@ import app.morphe.patches.youtube.misc.playservice.is_21_11_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_20_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_23_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_25_or_greater
+import app.morphe.patches.youtube.misc.playservice.is_21_35_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_46_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
@@ -256,7 +258,8 @@ val hideLayoutComponentsPatch = patch(
                     SwitchPreference("morphe_hide_live_chat_thanks_button", titleKey = "morphe_hide_thanks_button_title"),
                     SwitchPreference("morphe_hide_live_chat_timed_reactions", summary = true),
                     SwitchPreference("morphe_hide_live_chat_tooltips", summary = true),
-                    SwitchPreference("morphe_hide_live_chat_top_fans_button")
+                    SwitchPreference("morphe_hide_live_chat_top_fans_button"),
+                    SwitchPreference("morphe_show_live_chat_all_messages", summary = true)
                 )
             )
         )
@@ -301,6 +304,7 @@ val hideLayoutComponentsPatch = patch(
                         SwitchPreference("morphe_hide_learning_menu"),
                         SwitchPreference("morphe_hide_fashion_menu"),
                         SwitchPreference("morphe_hide_podcasts_menu"),
+                        SwitchPreference("morphe_hide_posts_menu"),
                         SwitchPreference("morphe_hide_playables_menu"),
                         SwitchPreference("morphe_hide_memberships_menu"),
                         SwitchPreference("morphe_hide_youtube_premium_menu"),
@@ -588,6 +592,10 @@ val hideLayoutComponentsPatch = patch(
 
         if (is_20_31_or_greater) {
             addLithoFilter(EXPLORE_MENU_FILTER)
+        }
+        if (is_21_35_or_greater) {
+            // The A/B layout with tabs at the top of Home shows some items of the explore menu as tabs.
+            addBrowseResponseTabsHook("$EXPLORE_MENU_FILTER->filterBrowseTabs(Ljava/util/List;)Ljava/util/List;")
         }
         addLithoFilter(COMMENTS_FILTER)
         addLithoFilter(KEYWORD_FILTER)
@@ -1653,6 +1661,31 @@ val hideLayoutComponentsPatch = patch(
                 iconTypeMatch.index,
                 "invoke-static { v$imageViewRegister, v$iconTypeRegister }, " +
                         "$COMMENTS_FILTER->hideLiveChatShopButton(Landroid/widget/ImageView;Ljava/lang/Enum;)V"
+            )
+        }
+
+        // endregion
+
+        // region show all live chat messages
+
+        // The chat filter is a parameter of the continuation the live chat starts with.
+        LiveChatControllerStartFingerprint.let {
+            val readContinuationData = it.instructionMatches[2]
+            val continuationDataRegister = readContinuationData.getInstruction<TwoRegisterInstruction>().registerA
+            val continuationField = mutableClassDefBy(readContinuationData.fieldReference.type)
+                .fields.single { field -> field.type == "Ljava/lang/String;" }
+
+            it.method.addInstructions(
+                readContinuationData.index + 1,
+                """
+                    if-eqz v$continuationDataRegister, :no_continuation_data
+                    iget-object t0, v$continuationDataRegister, $continuationField
+                    invoke-static { t0 }, $COMMENTS_FILTER->setLiveChatInitialFilter(Ljava/lang/String;)Ljava/lang/String;
+                    move-result-object t0
+                    iput-object t0, v$continuationDataRegister, $continuationField
+                    :no_continuation_data
+                    nop
+                """
             )
         }
 

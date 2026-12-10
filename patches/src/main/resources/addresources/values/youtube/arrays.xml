@@ -509,6 +509,16 @@
         <item>WATCH_PAGE_ONLY</item>
         <item>FULLSCREEN_ONLY</item>
     </string-array>
+    <string-array name="morphe_enhanced_ambient_mode_battery_saving_entries">
+        <item>@string/morphe_enhanced_ambient_mode_battery_saving_entry_1</item>
+        <item>@string/morphe_enhanced_ambient_mode_battery_saving_entry_2</item>
+        <item>@string/morphe_enhanced_ambient_mode_battery_saving_entry_3</item>
+    </string-array>
+    <string-array name="morphe_enhanced_ambient_mode_battery_saving_entry_values" translatable="false">
+        <item>OFF</item>
+        <item>BALANCED</item>
+        <item>MAXIMUM</item>
+    </string-array>
 
     <!-- layout.hide.general.hideLayoutComponentsPatch -->
     <string-array name="morphe_hide_expandable_card_entries">
@@ -1473,5 +1483,19 @@
         <item>P1080</item>
         <item>P720</item>
         <item>P480</item>
+    </string-array>
+
+    <!-- interaction.discordrpc.discordRpcPatch -->
+    <string-array name="morphe_discord_rpc_activity_name_entries">
+        <item>YouTube</item>
+        <item>YouTube Morphe</item>
+        <item>@string/morphe_discord_rpc_activity_name_entry_author</item>
+        <item>@string/morphe_discord_rpc_activity_name_entry_title</item>
+    </string-array>
+    <string-array name="morphe_discord_rpc_activity_name_entry_values">
+        <item>YOUTUBE</item>
+        <item>YOUTUBE_MORPHE</item>
+        <item>AUTHOR</item>
+        <item>TITLE</item>
     </string-array>
 </resources>
