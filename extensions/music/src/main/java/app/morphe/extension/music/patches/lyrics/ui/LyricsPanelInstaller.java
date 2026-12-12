@@ -12,6 +12,7 @@ package app.morphe.extension.music.patches.lyrics.ui;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Rect;
 import android.os.SystemClock;
 import android.view.View;
@@ -1003,7 +1004,8 @@ public final class LyricsPanelInstaller {
 
     /**
      * Returns whether tapping the player live lyrics strip currently has an actionable target
-     * (either a player Lyrics tab or a visible action-bar Lyrics button).
+     * (a player Lyrics tab, a visible action-bar Lyrics button, or the command of the Lyrics
+     * button when the button is scrolled off-screen).
      */
     public static boolean canOpenLyricsTab() {
         try {
@@ -1012,7 +1014,8 @@ public final class LyricsPanelInstaller {
                 return false;
             }
             if (findAndEnableLyricsTabView(activity) != null
-                    || findActionBarLyricsButton(activity) != null) {
+                    || findActionBarLyricsButton(activity) != null
+                    || LyricsButtonPatch.canOpenLyricsPanel()) {
                 return true;
             }
             if (!Settings.HIDE_ACTION_BAR.get() && !Settings.HIDE_LYRICS_BUTTON.get()) {
@@ -1042,9 +1045,32 @@ public final class LyricsPanelInstaller {
         return itemsHost != null && itemsHost.getChildCount() > 0;
     }
 
+    public static boolean isLandscape(Context context) {
+        return context.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    public static boolean openFullscreenLyrics() {
+        try {
+            LyricsPanelView panel = panelReference.get();
+            if (panel == null) return false;
+            if (panel.isFullscreen()) return true;
+            if (panel.getParent() == null) {
+                if (!openLyricsTab()) return false;
+                panel.post(panel::openFullscreen);
+                return true;
+            }
+            panel.openFullscreen();
+            return true;
+        } catch (Exception ex) {
+            Logger.printException(() -> "openFullscreenLyrics failure", ex);
+            return false;
+        }
+    }
+
     /**
      * Opens the lyrics view by selecting the player Lyrics tab when present, or clicking the
-     * Lyrics button in {@code @id/video_action_bar} on the engagement-panel layout.
+     * Lyrics button in {@code @id/video_action_bar} on the engagement-panel layout. If the button
+     * is scrolled off-screen, its command is resolved instead.
      */
     public static boolean openLyricsTab() {
         try {
@@ -1062,7 +1088,7 @@ public final class LyricsPanelInstaller {
                 actionBarButton.performClick();
                 return true;
             }
-            return false;
+            return LyricsButtonPatch.openLyricsPanel();
         } catch (Exception ex) {
             Logger.printException(() -> "openLyricsTab failure", ex);
             return false;
@@ -1080,20 +1106,9 @@ public final class LyricsPanelInstaller {
             title = lyricsTitle(activity);
         }
         if (title != null && !title.isEmpty()) {
-            View byTitle = findClickableWithTitle(actionBar, title);
-            if (byTitle != null) {
-                return byTitle;
-            }
+            return findClickableWithTitle(actionBar, title);
         }
-        final int index = LyricsButtonPatch.getLyricsActionBarIndex();
-        if (index < 0) {
-            return null;
-        }
-        ViewGroup itemsHost = PlayerActionBar.findItemsHost(actionBar);
-        if (itemsHost == null || index >= itemsHost.getChildCount()) {
-            return null;
-        }
-        return PlayerActionBar.findFirstClickable(itemsHost.getChildAt(index));
+        return null;
     }
 
     @Nullable

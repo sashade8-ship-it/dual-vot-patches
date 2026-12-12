@@ -31,11 +31,13 @@ Second \"item\" text"</string>
   <!-- layout.automod.autoModeratorCommentsPatch -->
   <!-- layout.autoscroll.feedAutoScrollPatch -->
   <!-- layout.snapscroll.snapFeedScrollPatch -->
+  <!-- layout.feedcards.roundedPostCardsPatch -->
   <!-- layout.avatars.highQualityAvatarsPatch -->
   <!-- layout.backtoexit.disableRefreshOnBackPatch -->
   <!-- layout.exithint.hideExitHintPatch -->
   <!-- layout.bottombar.disableBottomBarAutoHidePatch -->
   <!-- layout.bottombar.highContrastNavigationButtonsPatch -->
+  <!-- layout.bottombar.navigationLabelSizePatch -->
   <!-- layout.collapseall.collapseAllCommentsPatch -->
   <!-- layout.commentflair.hideCommentFlairsAndBadgesPatch -->
   <!-- layout.commentlines.colorizeCommentIndentLinesPatch -->
@@ -56,6 +58,7 @@ Second \"item\" text"</string>
   <!-- layout.hidepost.alwaysShowHidePatch -->
   <!-- layout.interactive.hideInteractivePostsPatch -->
   <!-- layout.keywordfilter.keywordFiltersPatch -->
+  <!-- layout.subredditfilter.subredditFiltersPatch -->
   <!-- layout.mediaheight.feedMediaMaxHeightPatch -->
   <!-- layout.mediaviewer.hideMediaViewerComponentsPatch -->
   <!-- layout.mediaviewer.keepMediaViewerInSubredditPatch -->

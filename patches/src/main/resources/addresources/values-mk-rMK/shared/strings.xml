@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">Импортирањето не успеа: %s</string>
   <string name="morphe_settings_navigate_up">Навигација нагоре</string>
   <string name="morphe_settings_search_hint">Пребарување на поставки</string>
+  <string name="morphe_settings_search_bar_hint">Пребарај %s</string>
   <string name="morphe_settings_search_idle_description">Пребарувај во поставките на Morphe</string>
   <string name="morphe_settings_screen_info_title">За апликацијата</string>
   <string name="morphe_settings_search_no_results_title">Не се пронајдени резултати за „%s“</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">Нема пронајдено историја на пребарување</string>
   <string name="morphe_settings_search_empty_history_summary">За да ја зачувате историјата на пребарување, внесете барање за пребарување и притиснете Enter</string>
   <string name="morphe_settings_search_history_title">Прикажи историја на пребарувања на поставки</string>
+  <string name="morphe_settings_search_bar_title">Прикажи ја лентата за пребарување во поставките</string>
+  <string name="morphe_settings_search_bar_summary">Екранот за поставки прикажува лента за пребарување со копчиња за Јазик и За нас, наместо името на поставките и копче за пребарување</string>
   <string name="morphe_settings_name_title">Име на поставките за Morphe</string>
   <string name="morphe_settings_name_default_item">Стандардно</string>
   <string name="morphe_settings_name_entry_2">Дополнителни</string>
@@ -211,6 +214,7 @@ Second \"item\" text"</string>
 Однесувањето исчезна порано во пребарувањето, па затоа можеби се вклучени повеќе од едно знаме или еден од одговорите бил погрешен"</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">Конфигурирај ги опциите за MicroG</string>
   <string name="microg_settings_ai_hint">Управувајте со најавувањето во Google сметката, GmsCore и поставките за push известувања во позадина</string>
   <string name="microg_settings_summary">Отвори ги поставките на MicroG</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ Second \"item\" text"</string>
 • Апликацијата може случајно да се затвори
 • Известувањата можеби нема да работат
 • Репродукцијата во позадина можеби нема да работи"</string>
+  <string name="morphe_gms_core_remote_auth_title">Најавете се во апликациите на Google</string>
+  <string name="morphe_gms_core_remote_auth_summary">Овозможува најавување во други апликации на Google преку MicroG</string>
+  <string name="morphe_gms_core_remote_auth_not_available">Потребно е ажурирање на најновата верзија на MicroG-RE</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">Отвори го системскиот прозорец за споделување</string>
   <string name="morphe_open_system_share_sheet_summary">Отвора системскиот мени за споделување наместо оној во апликацијата</string>

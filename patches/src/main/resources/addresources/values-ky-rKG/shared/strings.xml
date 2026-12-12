@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">Импорттоо катачылык кетти: %s</string>
   <string name="morphe_settings_navigate_up">Жогоруга өтүү</string>
   <string name="morphe_settings_search_hint">Жөндөөлөрдү издөө</string>
+  <string name="morphe_settings_search_bar_hint">%s издөө</string>
   <string name="morphe_settings_search_idle_description">Morphe жөндөөлөрүнөн издөө</string>
   <string name="morphe_settings_screen_info_title">Маалымат</string>
   <string name="morphe_settings_search_no_results_title">\'%s\' үчүн жыйынтыктар табылган жок</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">Издөө тарыхы бош</string>
   <string name="morphe_settings_search_empty_history_summary">Издөө тарыхын сактоо үчүн, издөө суроосун жазып, Enter баскычын басыңыз</string>
   <string name="morphe_settings_search_history_title">Жөндөөлөрдүн издөө тарыхын көрсөтүү</string>
+  <string name="morphe_settings_search_bar_title">Жөндөөлөрдө издөө панелини көрсөтүү</string>
+  <string name="morphe_settings_search_bar_summary">Орното жөндөөлөрдүн аталышы жана издөө баскычынын ордуна, жөндөөлөр экранында Тил жана Тууралуу баскычтары бар издөө панели көрсөтүлүүдө</string>
   <string name="morphe_settings_name_title">Morphe жөндөөлөрүнүн аталышы</string>
   <string name="morphe_settings_name_default_item">Негизги</string>
   <string name="morphe_settings_name_entry_2">Кошумчалар</string>
@@ -211,6 +214,7 @@ Second \"item\" text"</string>
 Жүрүм-турум издөө учурунда эрте жоголгон, ошондуктан бирден көп белги катышы мүмкүн же жооптордун бири ката болгон"</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">MicroG опцияларын конфигурациялоо</string>
   <string name="microg_settings_ai_hint">Google аккаунтуна кирүүнү, GmsCore жана фондук push-билдирүүлөрдүн жөндөөлөрүн башкарыңыз</string>
   <string name="microg_settings_summary">MicroG жөндөөлөрүн ачуу</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ MicroG үчүн батареяны оптималаштырууну өчүрүү
 • Тиркеме кокустуктан жабылып калышы мүмкүн
 • Билдирүүлөр иштебей калышы мүмкүн
 • Фондук ойнотуу иштебей калышы мүмкүн"</string>
+  <string name="morphe_gms_core_remote_auth_title">Google колдонмолоруна кирүү</string>
+  <string name="morphe_gms_core_remote_auth_summary">MicroG аркылуу башка Google колдонмолоруна кирүүгө мүмкүндүк берет</string>
+  <string name="morphe_gms_core_remote_auth_not_available">Эң акыркы MicroG-RE версиясына жаңыртуу талап кылынат</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">Системалык бөлүшүү баракчасын ачуу</string>
   <string name="morphe_open_system_share_sheet_summary">Мазмунду бөлүшкөндө колдонмонун ичиндеги эмес, системалык бөлүшүү баракчасын ачат</string>

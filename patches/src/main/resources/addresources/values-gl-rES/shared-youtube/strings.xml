@@ -61,6 +61,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">Predefinido</string>
   <string name="morphe_download_mode_entry_in_app">Descargar na aplicación</string>
   <string name="morphe_download_mode_entry_external">Descargador externo</string>
+  <string name="morphe_download_mode_entry_export">Exportar a documentos</string>
+  <string name="morphe_export_video_download_quality">Calidade</string>
+  <string name="morphe_export_video_download_format">Formato</string>
+  <string name="morphe_export_video_download_audio_language">Idioma do audio</string>
+  <string name="morphe_export_video_download_audio_only">Só audio</string>
+  <string name="morphe_export_video_download_button">Descargar</string>
   <string name="morphe_external_downloader_name_title">Nome do paquete do Downloader</string>
   <string name="morphe_external_downloader_name_summary">Nome do paquete da aplicación de descarga externa instalada</string>
   <string name="morphe_external_downloader_other_item_hint">Introduce o nome do paquete</string>
@@ -180,7 +186,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' require un inicio de sesión separado. Toca aquí para continuar</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Actualmente iniciado sesión en \'Android VR\'</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Para usar esta función, cambia \'Cliente predeterminado\' a \'Android VR\'</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Para usar esta función, cambia \"Cliente predefinido\" por \"Android VR\"</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Controlado por MicroG-RE
+
+Para usar o fluxo de inicio de sesión herdado, desactiva \"Iniciar sesión nas aplicacións de Google\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Iniciar sesión en \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Iniciar sesión en 'Android VR' pode solucionar problemas de reprodución para algúns usuarios
 
@@ -464,8 +474,6 @@ O ID do vídeo que ves envíase á API de Return YouTube Dislike, e os teus \"g�
   <string name="morphe_navigation_screen_title">Navegación</string>
   <string name="morphe_privacy_screen_title">Privacidade &amp; ligazóns</string>
   <string name="morphe_morphe_settings_screen_title">Ajustes &amp; copia de seguridade</string>
-  <string name="morphe_settings_search_bar_title">Mostrar a barra de busca nos axustes</string>
-  <string name="morphe_settings_search_bar_summary">A pantalla de axustes amosa unha barra de busca cos botóns de Idioma e Sobre, en lugar do nome dos axustes e un botón de busca</string>
   <string name="morphe_video_quality_category_title">Calidade</string>
   <string name="morphe_video_audio_category_title">Audio</string>
   <string name="morphe_video_picture_category_title">Imaxe</string>

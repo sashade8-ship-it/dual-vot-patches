@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">설정을 가져올 수 없습니다: %s</string>
   <string name="morphe_settings_navigate_up">위로 이동</string>
   <string name="morphe_settings_search_hint">설정 검색</string>
+  <string name="morphe_settings_search_bar_hint">%s 검색</string>
   <string name="morphe_settings_search_idle_description">Morphe 설정 검색</string>
   <string name="morphe_settings_screen_info_title">정보</string>
   <string name="morphe_settings_search_no_results_title">\'%s\'에 대한 검색 결과가 없습니다</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">검색 기록이 비어 있습니다</string>
   <string name="morphe_settings_search_empty_history_summary">검색 기록을 저장하려면 검색어를 입력하고 엔터키를 탭하세요</string>
   <string name="morphe_settings_search_history_title">설정 검색 기록 표시하기</string>
+  <string name="morphe_settings_search_bar_title">설정에서 검색창 표시</string>
+  <string name="morphe_settings_search_bar_summary">설정 화면에 설정 이름과 검색 버튼 대신 언어 및 정보 버튼이 포함된 검색창이 표시됩니다</string>
   <string name="morphe_settings_name_title">Morphe 설정 이름</string>
   <string name="morphe_settings_name_default_item">기본값</string>
   <string name="morphe_settings_name_entry_2">Extras</string>
@@ -211,6 +214,7 @@ Second \"item\" text"</string>
 검색을 진행하는 중에 해당 동작이 사라졌기 때문에, 여러 개의 플래그가 관련되어 있을 수도 있고, 앞서 제시된 답변 중 하나가 잘못되었을 수도 있습니다"</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">MicroG 옵션 설정</string>
   <string name="microg_settings_ai_hint">Google 계정 로그인, GmsCore 및 백그라운드 푸시 알림 설정 관리</string>
   <string name="microg_settings_summary">MicroG 설정을 실행할 수 있습니다</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ MicroG 앱 배터리 최적화를 비활성화(제한 없음)하더라도, 배�
 • 앱이 갑자기 종료될 수 있습니다
 • 알림이 작동하지 않을 수 있습니다
 • 백그라운드 재생이 작동하지 않을 수 있습니다"</string>
+  <string name="morphe_gms_core_remote_auth_title">Google 앱에 로그인</string>
+  <string name="morphe_gms_core_remote_auth_summary">MicroG를 통해 다른 Google 앱에 로그인할 수 있도록 허용합니다</string>
+  <string name="morphe_gms_core_remote_auth_not_available">최신 MicroG-RE로 업데이트가 필요합니다</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">공유 시트 변경하기</string>
   <string name="morphe_open_system_share_sheet_summary">콘텐츠를 공유할 경우에 앱 기본 공유 시트 대신 시스템 공유 시트를 실행합니다</string>

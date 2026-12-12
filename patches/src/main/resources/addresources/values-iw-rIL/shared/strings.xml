@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">ייבוא נכשל: %s</string>
   <string name="morphe_settings_navigate_up">ניווט למעלה</string>
   <string name="morphe_settings_search_hint">חפש בהגדרות</string>
+  <string name="morphe_settings_search_bar_hint">חיפוש %s</string>
   <string name="morphe_settings_search_idle_description">חיפוש הגדרות Morphe</string>
   <string name="morphe_settings_screen_info_title">אודות</string>
   <string name="morphe_settings_search_no_results_title">לא נמצאו תוצאות עבור \'%s\'</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">היסטוריית החיפוש ריקה</string>
   <string name="morphe_settings_search_empty_history_summary">כדי לשמור היסטוריית חיפוש, הקלד שאילתת חיפוש ולחץ על Enter</string>
   <string name="morphe_settings_search_history_title">הצג הגדרות היסטוריית חיפוש</string>
+  <string name="morphe_settings_search_bar_title">הצג שורת חיפוש בהגדרות</string>
+  <string name="morphe_settings_search_bar_summary">מסך ההגדרות מציג שורת חיפוש עם כפתורי שפה ו\"אודות\", במקום את שם ההגדרות וכפתור חיפוש</string>
   <string name="morphe_settings_name_title">שם ההגדרות של Morphe</string>
   <string name="morphe_settings_name_default_item">ברירת מחדל</string>
   <string name="morphe_settings_name_entry_2">תוספות</string>
@@ -211,6 +214,7 @@ Second \"item\" text"</string>
 ההתנהגות נעלמה מוקדם יותר בחיפוש, כך שייתכן שמעורבים יותר מדגל אחד או שאחת מהתשובות הייתה שגויה."</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">הגדר אפשרויות של MicroG</string>
   <string name="microg_settings_ai_hint">ניהול הגדרות כניסה לחשבון Google, GmsCore והתראות דחיפה ברקע</string>
   <string name="microg_settings_summary">פתח את הגדרות MicroG</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ Second \"item\" text"</string>
 • האפליקציה עלולה להיסגר באופן אקראי
 • התראות עלולות לא לעבוד
 • השמעת מוזיקה ברקע עלולה לא לעבוד"</string>
+  <string name="morphe_gms_core_remote_auth_title">כניסה לאפליקציות Google</string>
+  <string name="morphe_gms_core_remote_auth_summary">מאפשר כניסה לאפליקציות Google אחרות באמצעות MicroG</string>
+  <string name="morphe_gms_core_remote_auth_not_available">דורש עדכון לגרסה האחרונה של MicroG-RE</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">פתח את גיליון השיתוף של המערכת</string>
   <string name="morphe_open_system_share_sheet_summary">פותח את גליון השיתוף של המערכת במקום את גליון השיתוף שבתוך האפליקציה בעת שיתוף תוכן</string>

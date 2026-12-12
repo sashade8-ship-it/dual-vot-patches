@@ -56,6 +56,9 @@ private const val EXTENSION_SHORTS_PANE_FRAGMENT_INTERFACE =
 private const val EXTENSION_SERVER_BACKGROUND_COLOR_PAGE_INTERFACE =
     $$"Lapp/morphe/extension/youtube/patches/DisableAutoFeedRefreshPatch$ServerBackgroundColorPage;"
 
+private const val EXTENSION_SEARCH_QUERY_PAGE_INTERFACE =
+    $$"Lapp/morphe/extension/youtube/patches/DisableAutoFeedRefreshPatch$SearchQueryPage;"
+
 private const val EXTENSION_TABS_BAR_INTERFACE =
     $$"Lapp/morphe/extension/youtube/patches/DisableAutoFeedRefreshPatch$TabsBar;"
 
@@ -458,6 +461,28 @@ internal val keepPagesPatch = patch(
             }
         }
 
+        // Search results stopping, such as hidden search results removed under the page opened from
+        // other search results, clear the search query of the search button of the toolbar.
+        // Search results shown again were not stopped, so they give it their search query again.
+        SearchResultsOnStartFingerprint.let {
+            val searchButtonField = it.instructionMatches[0].fieldReference
+            val searchQueryField = it.instructionMatches[1].fieldReference
+            val setSearchQueryMethod = it.instructionMatches[2].methodReference
+
+            it.classDef.addPatchInterface(
+                EXTENSION_SEARCH_QUERY_PAGE_INTERFACE,
+                "patch_setSearchQuery",
+                """
+                    iget-object v0, p0, $searchButtonField
+                    if-eqz v0, :done
+                    iget-object v1, p0, $searchQueryField
+                    invoke-virtual { v0, v1 }, $setSearchQueryMethod
+                    :done
+                    return-void
+                """
+            )
+        }
+
         ShortsPaneFragmentOnCreateViewFingerprint.classDef.interfaces.add(
             EXTENSION_SHORTS_PANE_FRAGMENT_INTERFACE
         )
@@ -606,10 +631,10 @@ internal val keepPagesPatch = patch(
                     """
                 )
                 // The first parameter is the descriptor of the page. It is read at the start,
-                // as the method can reuse its register, that can also be above v15.
+                // as the method can reuse its register.
                 addInstructions(
                     0,
-                    "invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->setPaneEntry(Ljava/lang/Object;)V"
+                    "invoke-static { p1 }, $EXTENSION_CLASS->setPaneEntry(Ljava/lang/Object;)V"
                 )
             }
         }

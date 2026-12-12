@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">Importazione non riuscita: %s</string>
   <string name="morphe_settings_navigate_up">Torna su</string>
   <string name="morphe_settings_search_hint">Cerca impostazioni</string>
+  <string name="morphe_settings_search_bar_hint">Cerca in %s</string>
   <string name="morphe_settings_search_idle_description">Cerca impostazioni Morphe</string>
   <string name="morphe_settings_screen_info_title">A proposito</string>
   <string name="morphe_settings_search_no_results_title">Nessun risultato trovato per \"%s\"</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">La cronologia delle ricerche è vuota</string>
   <string name="morphe_settings_search_empty_history_summary">Per salvare la cronologia delle ricerche, digita una query di ricerca e premi Invio</string>
   <string name="morphe_settings_search_history_title">Mostra la cronologia di ricerca delle impostazioni</string>
+  <string name="morphe_settings_search_bar_title">Mostra barra di ricerca nelle impostazioni</string>
+  <string name="morphe_settings_search_bar_summary">La schermata delle impostazioni mostra una barra di ricerca con i pulsanti Lingua e Informazioni, invece del nome delle impostazioni e di un pulsante di ricerca</string>
   <string name="morphe_settings_name_title">Nome impostazioni Morphe</string>
   <string name="morphe_settings_name_default_item">Predefinita</string>
   <string name="morphe_settings_name_entry_2">Extra</string>
@@ -211,6 +214,7 @@ Il comportamento dell'app non sembra essere controllato da un flag di funzionali
 Il comportamento è scomparso in una fase precedente della ricerca, quindi potrebbero essere coinvolti più flag o una delle risposte era sbagliata"</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">Configura le opzioni di MicroG</string>
   <string name="microg_settings_ai_hint">Gestisci l\'accesso all\'account Google, GmsCore e le impostazioni delle notifiche push in background</string>
   <string name="microg_settings_summary">Apri le impostazioni di MicroG</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ Se le ottimizzazioni della batteria non vengono modificate, potrebbero verificar
 • L'app potrebbe chiudersi in modo casuale
 • Le notifiche potrebbero non funzionare
 • La riproduzione in background potrebbe non funzionare"</string>
+  <string name="morphe_gms_core_remote_auth_title">Accedi alle app di Google</string>
+  <string name="morphe_gms_core_remote_auth_summary">Consente l\'accesso ad altre app di Google tramite MicroG</string>
+  <string name="morphe_gms_core_remote_auth_not_available">Richiede l\'aggiornamento all\'ultima versione di MicroG-RE</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">Apri il pannello di condivisione di sistema</string>
   <string name="morphe_open_system_share_sheet_summary">Apre il pannello di condivisione di sistema anziché quello integrato durante la condivisione di un contenuto</string>

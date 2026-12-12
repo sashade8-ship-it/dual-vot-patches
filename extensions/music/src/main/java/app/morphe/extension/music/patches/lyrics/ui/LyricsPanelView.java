@@ -65,6 +65,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -82,6 +83,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
+import app.morphe.extension.music.patches.animatedartwork.AnimatedArtworkPatch;
 import app.morphe.extension.music.patches.lyrics.LyricsAvailability;
 import app.morphe.extension.music.patches.lyrics.LyricsManager;
 import app.morphe.extension.music.patches.lyrics.LyricsMatch;
@@ -194,9 +196,31 @@ public final class LyricsPanelView extends FrameLayout
     private final Runnable updateTranslateLabelRunnable = this::updateTranslateLabel;
     private final Runnable updateRomanizeLabelRunnable = this::updateRomanizeLabel;
 
+    /**
+     * Plays the animated artwork of the song, if that background style is set.
+     */
+    private final FrameLayout artworkBackgroundView;
+    /**
+     * Empty view that the animated artwork view is added above.
+     */
+    private final ImageView artworkAnchorView;
     private final DynamicBackgroundView dynamicBackgroundView;
     @Nullable
     private Bitmap lastBackgroundArtwork;
+    @Nullable
+    private View artworkVideoView;
+    @Nullable
+    private File artworkVideoFile;
+    /**
+     * Artwork file that could not be played. The background is used instead until the file changes.
+     */
+    @Nullable
+    private File artworkFailedFile;
+    private final AnimatedArtworkPatch.ArtworkFileListener artworkFileListener = file -> {
+        if (LyricsBackgroundStyle.isAnimatedArtwork(isFullscreen())) {
+            applyBackground();
+        }
+    };
 
     void setDynamicBackgroundVisibility(int visibility) {
         dynamicBackgroundView.setVisibility(visibility);
@@ -206,6 +230,49 @@ public final class LyricsPanelView extends FrameLayout
         dynamicBackgroundView.setFullscreenSurface(fullscreen);
     }
 
+    /**
+     * Shows or hides the animated artwork to match the background style and the song.
+     *
+     * @return If the animated artwork is shown.
+     */
+    boolean syncAnimatedArtworkBackground() {
+        File file = AnimatedArtworkPatch.currentArtworkFile();
+        if (!Objects.equals(file, artworkFailedFile)) {
+            artworkFailedFile = null;
+        }
+        if (file == null || artworkFailedFile != null
+                || !LyricsBackgroundStyle.isAnimatedArtwork(isFullscreen())) {
+            hideAnimatedArtworkBackground();
+            return false;
+        }
+
+        if (artworkVideoView == null || !file.equals(artworkVideoFile)) {
+            hideAnimatedArtworkBackground();
+            View videoView = AnimatedArtworkPatch.attachAnimatedArtwork(
+                    artworkAnchorView, this::onAnimatedArtworkPlaybackError);
+            if (videoView == null) return false;
+            artworkVideoView = videoView;
+            artworkVideoFile = file;
+        }
+        artworkBackgroundView.setVisibility(VISIBLE);
+        return true;
+    }
+
+    private void onAnimatedArtworkPlaybackError() {
+        artworkFailedFile = artworkVideoFile;
+        applyBackground();
+    }
+
+    private void hideAnimatedArtworkBackground() {
+        artworkBackgroundView.setVisibility(GONE);
+        View videoView = artworkVideoView;
+        if (videoView != null) {
+            artworkVideoView = null;
+            artworkVideoFile = null;
+            AnimatedArtworkPatch.detachAnimatedArtwork(videoView);
+        }
+    }
+
     void applyBackground() {
         Bitmap artwork = LyricsManager.getInstance().getCurrentArtworkBitmap();
         lastBackgroundArtwork = artwork;
@@ -213,10 +280,13 @@ public final class LyricsPanelView extends FrameLayout
             fullscreenController.applyFullscreenBackground();
             return;
         }
+        boolean artworkShown = syncAnimatedArtworkBackground();
         setDynamicBackgroundFullscreen(false);
         Bitmap photo = LyricsBackgroundStyle.getCachedSurfacePhoto(getContext(), false);
-        boolean showBlurMesh = LyricsBackgroundStyle.usesSurfaceBlurMeshFallback(false, artwork, photo);
-        if (showBlurMesh) {
+        if (artworkShown) {
+            setBackground(null);
+            dynamicBackgroundView.setVisibility(GONE);
+        } else if (LyricsBackgroundStyle.usesSurfaceBlurMeshFallback(false, artwork, photo)) {
             setBackground(null);
             dynamicBackgroundView.setVisibility(
                     LyricsBackgroundStyle.shouldShowSurfaceDynamicBlur(false, photo) ? VISIBLE : GONE);
@@ -554,6 +624,9 @@ public final class LyricsPanelView extends FrameLayout
             } catch (Exception ex) {
                 Logger.printDebug(() -> "Could not update lyrics panel view", ex);
             }
+            // The panel stays attached after it is closed, so stop while the app is in the
+            // background. onWindowVisibilityChanged starts the ticker again.
+            if (getWindowVisibility() != VISIBLE) return;
             long interval = computeTickInterval();
             if (lyrics == null || lyrics.isEmpty()) {
                 interval = Math.max(interval, IDLE_TICK_INTERVAL_MS);
@@ -564,6 +637,20 @@ public final class LyricsPanelView extends FrameLayout
 
     public LyricsPanelView(Context context) {
         super(context);
+
+        artworkBackgroundView = new FrameLayout(context);
+        artworkBackgroundView.setVisibility(GONE);
+        artworkAnchorView = new ImageView(context);
+        artworkBackgroundView.addView(artworkAnchorView, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        // Keeps the lyrics readable over the video, which is added below it.
+        View artworkScrim = new View(context);
+        artworkScrim.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM, LyricsBackgroundStyle.FULLSCREEN_SCRIM_COLORS));
+        artworkBackgroundView.addView(artworkScrim, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        addView(artworkBackgroundView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+        AnimatedArtworkPatch.addArtworkFileListener(artworkFileListener);
 
         dynamicBackgroundView = new DynamicBackgroundView(context);
         dynamicBackgroundView.setVisibility(Settings.LYRICS_DYNAMIC_BACKGROUND.get() ? VISIBLE : GONE);
@@ -1381,6 +1468,15 @@ public final class LyricsPanelView extends FrameLayout
             handler.post(ticker);
         } catch (Exception ex) {
             Logger.printException(() -> "onAttachedToWindow failure", ex);
+        }
+    }
+
+    @Override
+    protected void onWindowVisibilityChanged(int visibility) {
+        super.onWindowVisibilityChanged(visibility);
+        handler.removeCallbacks(ticker);
+        if (visibility == VISIBLE && isAttachedToWindow()) {
+            handler.post(ticker);
         }
     }
 
@@ -3642,6 +3738,10 @@ public final class LyricsPanelView extends FrameLayout
                         translatedAiModel = model;
                     }
                     if (translatedLines == null) {
+                        if (skipped && asOnly) {
+                            applyModeEvent(OnlyModeState.Event.TRANSLATE_SKIPPED);
+                            return;
+                        }
                         // Nothing to translate is not a failure.
                         if (!skipped) {
                             toastTranslateFailed(failureReason);
@@ -3775,18 +3875,6 @@ public final class LyricsPanelView extends FrameLayout
      * already been cleared, costing the row the surviving side was holding.
      */
     private void fallBackFromDualMode(boolean romanizeFailed) {
-        // A track switch resets the mode but not the four setting flags.
-        final boolean dualClaimed = onlyModeState.mode() == OnlyModeState.Mode.BOTH
-                || Settings.LYRICS_TRANSLATE_ONLY.get() && Settings.LYRICS_ROMANIZE_ONLY.get();
-        if (!dualClaimed) {
-            // Only this one was ever claimed, so it clears the way it always did.
-            if (romanizeFailed) {
-                clearRomanizeOnlyState();
-            } else {
-                clearTranslateOnlyState();
-            }
-            return;
-        }
         applyModeEvent(OnlyModeState.Event.DUAL_FAILED, romanizeFailed);
         // A survivor still fetching puts its loading text back.
         if (onlyModeState.isTranslateInProgress()) {
@@ -4412,7 +4500,9 @@ public final class LyricsPanelView extends FrameLayout
         if (translateView != null) {
             final boolean on = onlyModeState.mode() == OnlyModeState.Mode.TRANS || onlyModeState.mode() == OnlyModeState.Mode.BOTH
                     || (onlyModeState.mode() == OnlyModeState.Mode.NONE && translatedLines != null)
-                    || (onlyModeState.mode() == OnlyModeState.Mode.ROMA && Settings.LYRICS_TRANSLATE.get());
+                    || (onlyModeState.mode() == OnlyModeState.Mode.ROMA && Settings.LYRICS_TRANSLATE.get())
+                    // Still on for the next track when this one had nothing to translate.
+                    || Settings.LYRICS_TRANSLATE_ONLY.get();
             setButtonLabel(translateView, null, on);
         }
     }
@@ -4665,6 +4755,11 @@ public final class LyricsPanelView extends FrameLayout
                     romanizedLocalDictionary = romaOk ? localDictionary : null;
                     perWordRomaji = perWord;
                     if (!romaOk && !perWord) {
+                        // Romanization set to None reports a skip too, but that one ends the mode.
+                        if (skipped && asOnly && !LyricsRequests.isRomanizationOff()) {
+                            applyModeEvent(OnlyModeState.Event.ROMANIZE_SKIPPED);
+                            return;
+                        }
                         // Nothing to romanize is not a failure.
                         if (!skipped) {
                             toastError(str("morphe_music_lyrics_romanize_failed"));
@@ -4785,7 +4880,9 @@ public final class LyricsPanelView extends FrameLayout
         if (romanizeView != null) {
             final boolean on = onlyModeState.mode() == OnlyModeState.Mode.ROMA || onlyModeState.mode() == OnlyModeState.Mode.BOTH
                     || (onlyModeState.mode() == OnlyModeState.Mode.NONE && (romanizedLines != null || perWordRomaji))
-                    || (onlyModeState.mode() == OnlyModeState.Mode.TRANS && Settings.LYRICS_ROMANIZE.get());
+                    || (onlyModeState.mode() == OnlyModeState.Mode.TRANS && Settings.LYRICS_ROMANIZE.get())
+                    // Still on for the next track when this one had nothing to romanize.
+                    || Settings.LYRICS_ROMANIZE_ONLY.get();
             setButtonLabel(romanizeView, null, on);
         }
     }
@@ -5485,6 +5582,10 @@ public final class LyricsPanelView extends FrameLayout
 
     public boolean isFullscreen() {
         return fullscreenController != null && fullscreenController.isFullscreen();
+    }
+
+    public void openFullscreen() {
+        if (fullscreenController != null) fullscreenController.openFullscreen();
     }
 
     ScrollView getScrollView() {
@@ -7688,8 +7789,9 @@ public final class LyricsPanelView extends FrameLayout
                     buttonRow.removeView(pill);
                     translate.setVisibility(VISIBLE);
                     romanize.setVisibility(VISIBLE);
-                    setButtonLabel(translate, null, false);
-                    setButtonLabel(romanize, null, false);
+                    // A side that stays on after the dual mode keeps its lit state.
+                    updateTranslateLabel();
+                    updateRomanizeLabel();
                     LyricsViewSupport.fadeDualButtonIn(translate);
                     LyricsViewSupport.fadeDualButtonIn(romanize);
                 }).start();

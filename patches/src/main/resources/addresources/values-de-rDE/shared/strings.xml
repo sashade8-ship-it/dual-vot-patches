@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">Import fehlgeschlagen: %s</string>
   <string name="morphe_settings_navigate_up">Nach oben navigieren</string>
   <string name="morphe_settings_search_hint">Sucheinstellungen</string>
+  <string name="morphe_settings_search_bar_hint">%s Suche</string>
   <string name="morphe_settings_search_idle_description">Morphe-Einstellungen durchsuchen</string>
   <string name="morphe_settings_screen_info_title">Über</string>
   <string name="morphe_settings_search_no_results_title">Keine Ergebnisse für „%s“ gefunden</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">Suchverlauf ist leer</string>
   <string name="morphe_settings_search_empty_history_summary">Um den Suchverlauf zu speichern, gib eine Suchanfrage ein und drücke Enter</string>
   <string name="morphe_settings_search_history_title">Suchverlauf der Einstellungen anzeigen</string>
+  <string name="morphe_settings_search_bar_title">Suchleiste in den Einstellungen anzeigen</string>
+  <string name="morphe_settings_search_bar_summary">Der Einstellungen-Bildschirm zeigt eine Suchleiste mit Schaltflächen für Sprache und Über an, anstelle des Namens der Einstellung und einer Suchschaltfläche</string>
   <string name="morphe_settings_name_title">Morphe-Einstellungsname</string>
   <string name="morphe_settings_name_default_item">Standard</string>
   <string name="morphe_settings_name_entry_2">Zusatzoptionen</string>
@@ -211,6 +214,7 @@ Das App-Verhalten scheint nicht durch ein Feature-Flag gesteuert zu sein."</stri
 Das Verhalten ist früher in der Suche verschwunden, daher könnte mehr als ein Flag beteiligt sein oder eine der Antworten war falsch."</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">MicroG-Optionen konfigurieren</string>
   <string name="microg_settings_ai_hint">Google-Konto-Anmeldung, GmsCore und Einstellungen für Hintergrund-Push-Benachrichtigungen verwalten</string>
   <string name="microg_settings_summary">Öffne die MicroG-Einstellungen</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ Wird die Akkuoptimierung nicht geändert, kann es zu folgenden Problemen kommen:
 • Die App kann sich unerwartet schließen
 • Benachrichtigungen funktionieren möglicherweise nicht
 • Wiedergabe im Hintergrund funktioniert möglicherweise nicht"</string>
+  <string name="morphe_gms_core_remote_auth_title">Bei Google-Apps anmelden</string>
+  <string name="morphe_gms_core_remote_auth_summary">Ermöglicht die Anmeldung bei anderen Google-Apps über MicroG</string>
+  <string name="morphe_gms_core_remote_auth_not_available">Erfordert die Aktualisierung auf das neueste MicroG-RE</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">Systemfreigabe öffnen</string>
   <string name="morphe_open_system_share_sheet_summary">Öffnet die systemeigene Freigabeansicht anstelle der In-App-Ansicht, wenn du Inhalte teilst</string>

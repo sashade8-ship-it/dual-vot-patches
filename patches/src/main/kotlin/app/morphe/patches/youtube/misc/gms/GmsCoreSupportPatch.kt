@@ -1,6 +1,7 @@
 /*
  * Copyright 2026 Morphe.
- * https://github.com/MorpheApp/morphe-patches
+ * https://github.com/MorpheApp/morphe-patches/pull/2977
+ * https://github.com/MorpheApp/morphe-patches/pull/5743
  *
  * Original hard forked code:
  * https://github.com/ReVanced/revanced-patches/commit/724e6d61b2ecd868c1a9a37d465a688e83a74799
@@ -53,7 +54,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
                 addInstructions(
                     insertIndex,
                     """
-                        invoke-static/range { v$context .. v$context }, $EXTENSION_CLASS->hasCastControllerService(Landroid/content/Context;)Z
+                        invoke-static { v$context }, $EXTENSION_CLASS->hasCastControllerService(Landroid/content/Context;)Z
                         move-result t0
                         if-nez t0, :initialize_cast
                         return-void
@@ -68,7 +69,7 @@ val gmsCoreSupportPatch = gmsCoreSupportPatch(
         AccountHasCapabilitiesFingerprint.method.addInstructions(
             0,
             """
-                invoke-static/range { p2 .. p2 }, $EXTENSION_CLASS->denySupervisedAccountCapability([Ljava/lang/String;)Z
+                invoke-static { p2 }, $EXTENSION_CLASS->denySupervisedAccountCapability([Ljava/lang/String;)Z
                 move-result v0
                 if-eqz v0, :ask_gms_core
                 # Same result as Google Play services for accounts without the capability.

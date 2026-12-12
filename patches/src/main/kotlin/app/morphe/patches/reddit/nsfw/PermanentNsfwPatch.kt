@@ -22,6 +22,7 @@ import app.morphe.patches.reddit.misc.version.is_2026_40_0_or_greater
 import app.morphe.patches.reddit.misc.version.is_2026_43_0_or_greater
 import app.morphe.patches.reddit.misc.version.is_2026_46_0_or_greater
 import app.morphe.patches.reddit.misc.version.is_2026_48_0_or_greater
+import app.morphe.patches.reddit.misc.version.is_2026_50_0_or_greater
 import app.morphe.patches.reddit.misc.version.versionCheckPatch
 import app.morphe.patches.reddit.shared.Constants.COMPATIBILITY_REDDIT
 import app.morphe.util.findInstructionIndicesReversedOrThrow
@@ -129,7 +130,7 @@ val permanentNsfwPatch = patch(
         FilterValuesConstructorFingerprint.method.addInstructions(
             0,
             """
-                invoke-static/range { p4 .. p4 }, $EXTENSION_CLASS->enforceSafeSearch(Z)Z
+                invoke-static { p4 }, $EXTENSION_CLASS->enforceSafeSearch(Z)Z
                 move-result p4
             """
         )
@@ -142,7 +143,7 @@ val permanentNsfwPatch = patch(
         }.addInstructions(
             0,
             """
-                invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->allowNsfw(Z)Z
+                invoke-static { p1 }, $EXTENSION_CLASS->allowNsfw(Z)Z
                 move-result p1
             """
         )
@@ -165,7 +166,7 @@ val permanentNsfwPatch = patch(
                     val register = getInstruction<OneRegisterInstruction>(index).registerA
                     addInstruction(
                         index,
-                        "invoke-static/range { v$register .. v$register }, " +
+                        "invoke-static { v$register }, " +
                                 "$EXTENSION_CLASS->hideAnonymousControls(Landroid/view/View;)V"
                     )
                 }
@@ -203,7 +204,7 @@ val permanentNsfwPatch = patch(
                     addInstructions(
                         index + 1,
                         """
-                            invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->$methodName(I)I
+                            invoke-static { v$register }, $EXTENSION_CLASS->$methodName(I)I
                             move-result v$register
                         """
                     )
@@ -221,7 +222,7 @@ val permanentNsfwPatch = patch(
                     addInstructions(
                         index + 1,
                         """
-                            invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->getWarningSubMessage(Ljava/lang/Integer;)Ljava/lang/Integer;
+                            invoke-static { v$register }, $EXTENSION_CLASS->getWarningSubMessage(Ljava/lang/Integer;)Ljava/lang/Integer;
                             move-result-object v$register
                         """
                     )
@@ -231,18 +232,21 @@ val permanentNsfwPatch = patch(
 
         // Use the NSFW dialog instead of the newer bottom sheet that has the same buttons,
         // because the button that turns on NSFW content is only removed from the dialog.
-        ShowNsfwAlertFingerprint.let {
-            it.method.apply {
-                val index = it.instructionMatches[1].index
-                val register = getInstruction<OneRegisterInstruction>(index).registerA
+        // 2026.50.0+ always uses the dialog.
+        if (!is_2026_50_0_or_greater) {
+            ShowNsfwAlertFingerprint.let {
+                it.method.apply {
+                    val index = it.instructionMatches[1].index
+                    val register = getInstruction<OneRegisterInstruction>(index).registerA
 
-                addInstructions(
-                    index + 1,
-                    """
-                        invoke-static/range { v$register .. v$register }, $EXTENSION_CLASS->allowNsfwBottomSheet(Z)Z
-                        move-result v$register
-                    """
-                )
+                    addInstructions(
+                        index + 1,
+                        """
+                            invoke-static { v$register }, $EXTENSION_CLASS->allowNsfwBottomSheet(Z)Z
+                            move-result v$register
+                        """
+                    )
+                }
             }
         }
 
@@ -271,7 +275,7 @@ val permanentNsfwPatch = patch(
             optInButtons += NsfwDialogFingerprint.let { it.method to it.instructionMatches[1].index }
             optInButtons += NsfwWarningTargetDialogFingerprint.let { it.method to it.instructionMatches.first().index }
         } else {
-            optInButtons += NsfwDialogFingerprint.matchAll(2..2).map { it.method to it.instructionMatches[1].index }
+            optInButtons += NsfwDialogLegacyFingerprint.matchAll(2..2).map { it.method to it.instructionMatches[1].index }
         }
         optInButtons.forEach { (method, index) ->
             method.apply {
@@ -379,7 +383,7 @@ val permanentNsfwPatch = patch(
                         invoke-static {}, $EXTENSION_CLASS->isEnabled()Z
                         move-result t0
                         if-eqz t0, :showDropdown
-                        invoke-static/range { p1 .. p1 }, $isSafeSearchDropdownMethod
+                        invoke-static { p1 }, $isSafeSearchDropdownMethod
                         move-result t0
                         if-eqz t0, :showDropdown
                         const/4 t0, 0x0
@@ -400,7 +404,7 @@ val permanentNsfwPatch = patch(
             addInstructions(
                 0,
                 """
-                    invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->skipRecentSubreddit(Lcom/reddit/domain/model/Subreddit;)Z
+                    invoke-static { p1 }, $EXTENSION_CLASS->skipRecentSubreddit(Lcom/reddit/domain/model/Subreddit;)Z
                     move-result t0
                     if-eqz t0, :saveRecentSubreddit
                     const/4 t0, 0x0
@@ -416,7 +420,7 @@ val permanentNsfwPatch = patch(
         RecentlyVisitedMapperFingerprint.method.addInstructions(
             0,
             """
-                invoke-static/range { p1 .. p1 }, $EXTENSION_CLASS->filterRecentSubreddits(Ljava/util/List;)Ljava/util/List;
+                invoke-static { p1 }, $EXTENSION_CLASS->filterRecentSubreddits(Ljava/util/List;)Ljava/util/List;
                 move-result-object p1
             """
         )

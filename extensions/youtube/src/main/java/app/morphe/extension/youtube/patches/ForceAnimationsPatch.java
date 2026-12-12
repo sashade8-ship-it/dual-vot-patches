@@ -14,8 +14,11 @@ import android.animation.PropertyValuesHolder;
 import android.animation.ValueAnimator;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Picture;
 import android.graphics.Rect;
+import android.graphics.RenderNode;
 import android.graphics.drawable.BitmapDrawable;
+import android.os.Build;
 import android.transition.TransitionValues;
 import android.transition.Visibility;
 import android.view.View;
@@ -25,6 +28,7 @@ import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.PopupWindow;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -178,7 +182,25 @@ public final class ForceAnimationsPatch {
 
             try {
                 Bitmap snapshot = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
-                view.draw(new Canvas(snapshot));
+                try {
+                    // A bitmap is drawn without hardware acceleration, which cannot draw a render node.
+                    // The render nodes are left out.
+                    view.draw(new Canvas(snapshot) {
+                        @Override
+                        public void drawRenderNode(@NonNull RenderNode renderNode) {
+                        }
+                    });
+                } catch (RuntimeException ex) {
+                    // Nor can it draw a hardware bitmap, such as an image of the menu decoded by the app, which a
+                    // picture records instead. The picture is then drawn into a bitmap with hardware acceleration.
+                    // Litho wraps the error of a view it draws in its own exception.
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) throw ex;
+                    snapshot.recycle();
+                    Picture picture = new Picture();
+                    view.draw(picture.beginRecording(width, height));
+                    picture.endRecording();
+                    snapshot = Bitmap.createBitmap(picture);
+                }
                 transitionValues.values.put(SNAPSHOT, snapshot);
                 transitionValues.values.put(BOUNDS,
                         new Rect(view.getLeft(), view.getTop(), view.getRight(), view.getBottom()));

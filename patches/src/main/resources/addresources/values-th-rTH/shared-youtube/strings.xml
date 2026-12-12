@@ -61,6 +61,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">ค่าเริ่มต้น</string>
   <string name="morphe_download_mode_entry_in_app">ดาวน์โหลดในแอป</string>
   <string name="morphe_download_mode_entry_external">ตัวดาวน์โหลดภายนอก</string>
+  <string name="morphe_download_mode_entry_export">ส่งออกไปยังเอกสาร</string>
+  <string name="morphe_export_video_download_quality">คุณภาพ</string>
+  <string name="morphe_export_video_download_format">รูปแบบ</string>
+  <string name="morphe_export_video_download_audio_language">ภาษาเสียง</string>
+  <string name="morphe_export_video_download_audio_only">เสียงเท่านั้น</string>
+  <string name="morphe_export_video_download_button">ดาวน์โหลด</string>
   <string name="morphe_external_downloader_name_title">ชื่อแพ็คเกจโปรแกรมดาวน์โหลด</string>
   <string name="morphe_external_downloader_name_summary">ชื่อแพ็คเกจของแอปดาวน์โหลดภายนอกที่คุณติดตั้งไว้</string>
   <string name="morphe_external_downloader_other_item_hint">ใส่ชื่อแพ็คเกจ</string>
@@ -180,7 +186,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' ต้องมีการลงชื่อเข้าใช้แยกต่างหาก แตะที่นี่เพื่อดำเนินการต่อ</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">ลงชื่อเข้าใช้ \'Android VR\' อยู่ในขณะนี้</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">เปลี่ยน \'ไคลเอ็นต์เริ่มต้น\' เป็น \'Android VR\' เพื่อใช้งานคุณสมบัตินี้</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">เปลี่ยน \'ไคลเอ็นต์เริ่มต้น\' เป็น \'Android VR\' เพื่อใช้งานคุณสมบัตินี้</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"ควบคุมโดย MicroG-RE
+
+หากต้องการใช้ขั้นตอนการลงชื่อเข้าใช้แบบเดิม ให้ปิดใช้งาน 'ลงชื่อเข้าใช้แอป Google'"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">ลงชื่อเข้าใช้ \'Android VR\'</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"การลงชื่อเข้าใช้ 'Android VR' สามารถช่วยแก้ปัญหาการเล่นกลับสำหรับผู้ใช้บางรายได้
 
@@ -464,8 +474,6 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_navigation_screen_title">การนำทาง</string>
   <string name="morphe_privacy_screen_title">ความเป็นส่วนตัว &amp; ลิงก์</string>
   <string name="morphe_morphe_settings_screen_title">การตั้งค่า &amp; การสำรองข้อมูล</string>
-  <string name="morphe_settings_search_bar_title">แสดงแถบค้นหาในการตั้งค่า</string>
-  <string name="morphe_settings_search_bar_summary">หน้าจอการตั้งค่าจะแสดงแถบค้นหาพร้อมปุ่มภาษาและเกี่ยวกับ แทนที่จะเป็นชื่อการตั้งค่าและปุ่มค้นหา</string>
   <string name="morphe_video_quality_category_title">คุณภาพ</string>
   <string name="morphe_video_audio_category_title">เสียง</string>
   <string name="morphe_video_picture_category_title">ภาพ</string>

@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">इंपोर्ट नहीं हो सका: %s</string>
   <string name="morphe_settings_navigate_up">वापस जाएँ</string>
   <string name="morphe_settings_search_hint">सेटिंग्स खोजें</string>
+  <string name="morphe_settings_search_bar_hint">%s खोजें</string>
   <string name="morphe_settings_search_idle_description">Morphe सेटिंग्स खोजें</string>
   <string name="morphe_settings_screen_info_title">इसके बारे में</string>
   <string name="morphe_settings_search_no_results_title">\'%s\' के लिए कोई परिणाम नहीं मिला</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">सर्च हिस्ट्री खाली है</string>
   <string name="morphe_settings_search_empty_history_summary">सर्च हिस्ट्री सेव करने के लिए, सर्च क्वेरी टाइप करें और Enter दबाएँ</string>
   <string name="morphe_settings_search_history_title">सेटिंग्स सर्च हिस्ट्री दिखाएँ</string>
+  <string name="morphe_settings_search_bar_title">सेटिंग्स में सर्च बार दिखाएं</string>
+  <string name="morphe_settings_search_bar_summary">सेटिंग्स स्क्रीन पर सेटिंग्स नाम और सर्च बटन के बजाय, लैंग्वेज और अबाउट बटन के साथ एक सर्च बार दिखाई देता है</string>
   <string name="morphe_settings_name_title">Morphe सेटिंग्स का नाम</string>
   <string name="morphe_settings_name_default_item">डिफ़ॉल्ट</string>
   <string name="morphe_settings_name_entry_2">अतिरिक्त</string>
@@ -211,6 +214,7 @@ Second \"item\" text"</string>
 व्यवहार खोज में पहले ही गायब हो गया, इसलिए एक से अधिक फ्लैग शामिल हो सकते हैं या कोई एक उत्तर गलत था"</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">MicroG विकल्प कॉन्फ़िगर करें</string>
   <string name="microg_settings_ai_hint">Google अकाउंट साइन-इन, GmsCore और बैकग्राउंड पुश नोटिफिकेशन सेटिंग मैनेज करें</string>
   <string name="microg_settings_summary">माइक्रोजी सेटिंग्स खोलें</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ MicroG के लिए बैटरी ऑप्टिमाइजेशन क
 • ऐप बेतरतीब ढंग से बंद हो सकता है
 • सूचनाएं काम नहीं कर सकती हैं
 • पृष्ठभूमि प्लेबैक काम नहीं कर सकता है"</string>
+  <string name="morphe_gms_core_remote_auth_title">Google ऐप्स में साइन इन करें</string>
+  <string name="morphe_gms_core_remote_auth_summary">MicroG के ज़रिए अन्य Google ऐप्स में साइन इन करने की अनुमति देता है</string>
+  <string name="morphe_gms_core_remote_auth_not_available">नवीनतम MicroG-RE में अपडेट करने की आवश्यकता है</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">सिस्टम शेयर शीट खोलें</string>
   <string name="morphe_open_system_share_sheet_summary">सामग्री साझा करते समय इन-ऐप शेयर शीट के बजाय सिस्टम शेयर शीट खोलता है</string>

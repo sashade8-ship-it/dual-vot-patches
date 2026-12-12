@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">Nepavyko importuoti: %s</string>
   <string name="morphe_settings_navigate_up">Grįžti atgal</string>
   <string name="morphe_settings_search_hint">Ieškoti nustatymuose</string>
+  <string name="morphe_settings_search_bar_hint">%s Ieškoti</string>
   <string name="morphe_settings_search_idle_description">Ieškoti Morphe nustatymų</string>
   <string name="morphe_settings_screen_info_title">Apie</string>
   <string name="morphe_settings_search_no_results_title">Rezultatų pagal „%s“ nerasta</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">Paieškos istorija tuščia</string>
   <string name="morphe_settings_search_empty_history_summary">Norėdami išsaugoti paieškos istoriją, įveskite paieškos užklausą ir paspauskite Enter</string>
   <string name="morphe_settings_search_history_title">Rodyti nustatymų paieškos istoriją</string>
+  <string name="morphe_settings_search_bar_title">Rodyti paieškos juostą nustatymuose</string>
+  <string name="morphe_settings_search_bar_summary">Nustatymų ekrane vietoj nustatymų pavadinimo ir paieškos mygtuko rodoma paieškos juosta su kalbos ir informacijos mygtukais</string>
   <string name="morphe_settings_name_title">Morphe nustatymų pavadinimas</string>
   <string name="morphe_settings_name_default_item">Numatytasis</string>
   <string name="morphe_settings_name_entry_2">Papildymai</string>
@@ -209,6 +212,7 @@ Atrodo, kad programėlės elgesio nekontroliuoja funkcijų vėliavėlė"</string
 Elgesys išnyko anksčiau paieškos metu, todėl gali būti susijusios kelios vėliavėlės arba vienas iš atsakymų buvo neteisingas"</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">Konfigūruoti MicroG parinktis</string>
   <string name="microg_settings_ai_hint">Tvarkykite „Google“ paskyros prisijungimą, „GmsCore“ ir fono stumiamųjų pranešimų nustatymus</string>
   <string name="microg_settings_summary">Atidaryti MicroG nustatymus</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -243,6 +247,9 @@ Jei akumuliatoriaus optimizavimo nustatymai nebus pakeisti, galite susidurti su:
 • Programėlė gali atsitiktinai užsidaryti
 • Pranešimai gali neveikti
 • Atkūrimas fone gali neveikti"</string>
+  <string name="morphe_gms_core_remote_auth_title">Prisijungti prie \"Google\" programėlių</string>
+  <string name="morphe_gms_core_remote_auth_summary">Leidžia prisijungti prie kitų \"Google\" programėlių per MicroG</string>
+  <string name="morphe_gms_core_remote_auth_not_available">Reikia atnaujinti iki naujausios MicroG-RE versijos</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">Atidaryti sistemos bendrinimo langą</string>
   <string name="morphe_open_system_share_sheet_summary">Dalinantis turiniu, atidaro sistemos bendrinimo langą vietoj programėlės lango</string>

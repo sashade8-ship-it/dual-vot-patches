@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">インポートに失敗しました: %s</string>
   <string name="morphe_settings_navigate_up">上へ移動</string>
   <string name="morphe_settings_search_hint">設定を検索</string>
+  <string name="morphe_settings_search_bar_hint">%s を検索</string>
   <string name="morphe_settings_search_idle_description">Morphe の設定を検索</string>
   <string name="morphe_settings_screen_info_title">このフィルタについて</string>
   <string name="morphe_settings_search_no_results_title">「%s」に対する検索結果が見つかりませんでした</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">検索履歴はありません</string>
   <string name="morphe_settings_search_empty_history_summary">検索履歴を保存するには、検索クエリを入力して Enter キーを押してください</string>
   <string name="morphe_settings_search_history_title">設定の検索履歴を表示</string>
+  <string name="morphe_settings_search_bar_title">設定に検索バーを表示</string>
+  <string name="morphe_settings_search_bar_summary">設定画面に、設定名と検索ボタンの代わりに、言語ボタンとバージョン情報ボタンを備えた検索バーが表示されます</string>
   <string name="morphe_settings_name_title">Morphe の設定の表示名</string>
   <string name="morphe_settings_name_default_item">デフォルト</string>
   <string name="morphe_settings_name_entry_2">追加設定</string>
@@ -211,6 +214,7 @@ Second \"item\" text"</string>
 探索の途中で挙動が現れなくなったため、複数のフラグが関与しているか、回答のいずれかが間違っていた可能性があります"</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">MicroGオプションを設定する</string>
   <string name="microg_settings_ai_hint">Googleアカウントのサインイン、GmsCore、およびバックグラウンドプッシュ通知設定を管理します</string>
   <string name="microg_settings_summary">MicroG の設定メニューを開く</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ MicroG に対するバッテリー最適化を無効にしても、バッテリ�
 • アプリが突然終了する
 • 通知が機能しない
 • バックグラウンド再生が正常に動作しない"</string>
+  <string name="morphe_gms_core_remote_auth_title">Google アプリにログイン</string>
+  <string name="morphe_gms_core_remote_auth_summary">MicroG 経由で他の Google アプリへのログインを許可します</string>
+  <string name="morphe_gms_core_remote_auth_not_available">最新の MicroG-RE への更新が必要です</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">システムの共有メニューを開く</string>
   <string name="morphe_open_system_share_sheet_summary">コンテンツを共有するときにアプリ内の共有メニューではなくシステムの共有メニューを開きます</string>

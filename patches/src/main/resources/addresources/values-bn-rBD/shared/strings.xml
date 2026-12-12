@@ -39,6 +39,7 @@ Second \"item\" text"</string>
   <string name="morphe_settings_import_failure_parse">আমদানি করা যায়নি: %s</string>
   <string name="morphe_settings_navigate_up">উপরে নেভিগেট করুন</string>
   <string name="morphe_settings_search_hint">অনুসন্ধান সেটিংস</string>
+  <string name="morphe_settings_search_bar_hint">%s অনুসন্ধান</string>
   <string name="morphe_settings_search_idle_description">Morphe সেটিংস অনুসন্ধান করুন</string>
   <string name="morphe_settings_screen_info_title">Morphe সম্পর্কে</string>
   <string name="morphe_settings_search_no_results_title">\'%s\'-এর জন্য কোন ফলাফল পাওয়া যায়নি</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
   <string name="morphe_settings_search_empty_history_title">অনুসন্ধান ইতিহাস খালি</string>
   <string name="morphe_settings_search_empty_history_summary">অনুসন্ধান ইতিহাস সংরক্ষণ করতে, একটি অনুসন্ধানের প্রশ্ন টাইপ করুন এবং এন্টার চাপুন</string>
   <string name="morphe_settings_search_history_title">অনুসন্ধান সেটিংসের ইতিহাস দেখান</string>
+  <string name="morphe_settings_search_bar_title">সেটিংসে সার্চ বার দেখান</string>
+  <string name="morphe_settings_search_bar_summary">সেটিংস স্ক্রিনে সেটিংসের নাম এবং একটি সার্চ বাটনের পরিবর্তে ভাষা এবং তথ্যের বোতামসহ একটি সার্চ বার দেখাচ্ছে</string>
   <string name="morphe_settings_name_title">Morphe সেটিংসের নাম</string>
   <string name="morphe_settings_name_default_item">ডিফল্ট</string>
   <string name="morphe_settings_name_entry_2">অতিরিক্ত</string>
@@ -211,6 +214,7 @@ Second \"item\" text"</string>
 অনুসন্ধানের সময় আচরণটি আগেই চলে গেছে, তাই একাধিক ফ্ল্যাগ জড়িত থাকতে পারে অথবা একটি উত্তর ভুল ছিল।"</string>
   <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
   <!-- misc.gms.gmsCoreSupportResourcePatch -->
+  <string name="morphe_gms_core_screen_summary">MicroG অপশনগুলো কনফিগার করুন</string>
   <string name="microg_settings_ai_hint">Google অ্যাকাউন্ট সাইন-ইন, GmsCore এবং ব্যাকগ্রাউন্ড পুশ নোটিফিকেশন সেটিংস পরিচালনা করুন</string>
   <string name="microg_settings_summary">MicroG সেটিংস খুলুন।</string>
   <!-- Translations of this should not be longer than the original English text, otherwise the text can be clipped and not entirely shown. -->
@@ -245,6 +249,9 @@ MicroG-এর জন্য ব্যাটারি অপ্টিমাইজ�
 • অ্যাপ এলোমেলোভাবে বন্ধ হয়ে যেতে পারে
 • নোটিফিকেশন কাজ নাও করতে পারে
 • ব্যাকগ্রাউন্ড প্লেব্যাক কাজ নাও করতে পারে"</string>
+  <string name="morphe_gms_core_remote_auth_title">Google অ্যাপগুলোতে সাইন ইন করুন</string>
+  <string name="morphe_gms_core_remote_auth_summary">MicroG-এর মাধ্যমে অন্যান্য Google অ্যাপগুলোতে সাইন ইন করার অনুমতি দেয়</string>
+  <string name="morphe_gms_core_remote_auth_not_available">সর্বশেষ MicroG-RE-তে আপডেট করার প্রয়োজন</string>
   <!-- misc.sharesheet.openSystemShareSheetPatch -->
   <string name="morphe_open_system_share_sheet_title">সিস্টেম শেয়ার শিট খুলুন</string>
   <string name="morphe_open_system_share_sheet_summary">কন্টেন্ট শেয়ার করার সময় ইন-অ্যাপ শেয়ার শীটের পরিবর্তে সিস্টেম শেয়ার শীট খোলে</string>

@@ -61,6 +61,12 @@ Second \"item\" text"</string>
   <string name="morphe_download_mode_entry_default">Vaikimisi</string>
   <string name="morphe_download_mode_entry_in_app">Laada alla rakenduses</string>
   <string name="morphe_download_mode_entry_external">Välise rakendusega allalaadimine</string>
+  <string name="morphe_download_mode_entry_export">Ekspordi dokumentidesse</string>
+  <string name="morphe_export_video_download_quality">Kvaliteet</string>
+  <string name="morphe_export_video_download_format">Formaat</string>
+  <string name="morphe_export_video_download_audio_language">Helikeel</string>
+  <string name="morphe_export_video_download_audio_only">Ainult heli</string>
+  <string name="morphe_export_video_download_button">Laadi alla</string>
   <string name="morphe_external_downloader_name_title">Allalaadja paketi nimi</string>
   <string name="morphe_external_downloader_name_summary">Paigaldatud välise allalaadja rakenduse paketi nimi</string>
   <string name="morphe_external_downloader_other_item_hint">Sisestage paketi nimi</string>
@@ -180,7 +186,11 @@ document.addEventListener('DOMContentLoaded', () =&gt; {
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary">\'Android VR\' nõuab eraldi sisselogimist. Jätkamiseks puudutage siin</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_signed_in">Hetkel sisse logitud \'Android VR\'-i</string>
   <!-- "Default client" must be the same translated text as morphe_spoof_video_streams_client_type_title -->
-  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled">Selle funktsiooni kasutamiseks muutke \'Vaikimisi klient\' \'Android VR\'-iks</string>
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_generic">Selle funktsiooni kasutamiseks muutke \"Vaikimisi klient\" väärtuseks \"Android VR\"</string>
+  <!-- "Sign in to Google apps" must be the same translated text as morphe_gms_core_remote_auth_title -->
+  <string name="morphe_spoof_video_streams_sign_in_android_vr_about_summary_disabled_remote">"Juhib MicroG-RE
+
+Vanema sisselogimise meetodi kasutamiseks keelage \"Logi sisse Google'i rakendustesse\""</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_title">Logige sisse kontole \"Android VR\"</string>
   <string name="morphe_spoof_video_streams_sign_in_android_vr_dialog_not_signed_in_message">"Kontole \"Android VR\" sisselogimine võib mõne kasutaja puhul parandada taastoetamise probleeme
 
@@ -464,8 +474,6 @@ Vaadatud video ID saadetakse Return YouTube Dislike API-le ning teie meeldimis- 
   <string name="morphe_navigation_screen_title">Navigeerimine</string>
   <string name="morphe_privacy_screen_title">Privaatsus &amp; lingid</string>
   <string name="morphe_morphe_settings_screen_title">Seaded &amp; varundamine</string>
-  <string name="morphe_settings_search_bar_title">Kuva otsinguriba seadete menüüs</string>
-  <string name="morphe_settings_search_bar_summary">Seadete ekraanil kuvatakse otsinguriba koos keele ja teabe nuppidega, mitte seadete nime ja otsingu nuppu</string>
   <string name="morphe_video_quality_category_title">Kvaliteet</string>
   <string name="morphe_video_audio_category_title">Audio</string>
   <string name="morphe_video_picture_category_title">Pilt</string>

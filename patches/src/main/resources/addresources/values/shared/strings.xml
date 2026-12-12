@@ -39,6 +39,7 @@ Second \"item\" text"</string>
     <string name="morphe_settings_import_failure_parse">Import failed: %s</string>
     <string name="morphe_settings_navigate_up">Navigate up</string>
     <string name="morphe_settings_search_hint">Search settings</string>
+    <string name="morphe_settings_search_bar_hint">%s Search</string>
     <string name="morphe_settings_search_idle_description">Search Morphe settings</string>
     <string name="morphe_settings_screen_info_title">About</string>
     <string name="morphe_settings_search_no_results_title">No results found for \'%s\'</string>
@@ -58,6 +59,8 @@ Second \"item\" text"</string>
     <string name="morphe_settings_search_empty_history_title">Search history is empty</string>
     <string name="morphe_settings_search_empty_history_summary">To save search history, type a search query and press Enter</string>
     <string name="morphe_settings_search_history_title">Show settings search history</string>
+    <string name="morphe_settings_search_bar_title">Show search bar in settings</string>
+    <string name="morphe_settings_search_bar_summary">Settings screen shows a search bar with Language and About buttons, instead of the settings name and a search button</string>
     <string name="morphe_settings_name_title">Morphe settings name</string>
     <string name="morphe_settings_name_default_item">Default</string>
     <string name="morphe_settings_name_entry_1" translatable="false">Premium</string>
@@ -215,6 +218,8 @@ The behavior went away earlier in the search, so more than one flag may be invol
 
     <!-- Could be its own resource file, but for simplicity it's shared among all apps. -->
     <!-- misc.gms.gmsCoreSupportResourcePatch -->
+    <string name="morphe_gms_core_screen_title" translatable="false">MicroG</string>
+    <string name="morphe_gms_core_screen_summary">Configure MicroG options</string>
     <string name="microg_settings_title" translatable="false">MicroG</string>
     <string name="microg_settings_ai_hint">Manage Google account sign-in, GmsCore and background push notification settings</string>
     <string name="microg_settings_summary">Open the MicroG settings</string>
@@ -251,6 +256,9 @@ If battery optimizations are not changed then you may experience:
 • App may randomly close
 • Notifications may not work
 • Background playback may not work"</string>
+    <string name="morphe_gms_core_remote_auth_title">Sign in to Google apps</string>
+    <string name="morphe_gms_core_remote_auth_summary">Allows signing in to other Google apps via MicroG</string>
+    <string name="morphe_gms_core_remote_auth_not_available">Requires updating to latest MicroG-RE</string>
 
     <!-- misc.sharesheet.openSystemShareSheetPatch -->
     <string name="morphe_open_system_share_sheet_title">Open system share sheet</string>
