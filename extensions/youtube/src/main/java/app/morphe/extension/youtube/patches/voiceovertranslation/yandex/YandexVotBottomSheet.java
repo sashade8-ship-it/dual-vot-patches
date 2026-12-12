@@ -15,7 +15,6 @@
 package app.morphe.extension.youtube.patches.voiceovertranslation.yandex;
 
 import static app.morphe.extension.shared.StringRef.str;
-import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.fadeInDuration;
 import static app.morphe.extension.youtube.videoplayer.LegacyPlayerControlButton.getDialogBackgroundColor;
 
 import android.annotation.SuppressLint;
@@ -169,7 +168,7 @@ public class YandexVotBottomSheet {
 
             // Create dialog.
             SheetBottomDialog.SlideDialog dialog = SheetBottomDialog.createSlideDialog(
-                    context, mainLayout, fadeInDuration);
+                    context, mainLayout);
             currentDialog = new WeakReference<>(dialog);
 
             // Dismiss when entering PiP mode.
