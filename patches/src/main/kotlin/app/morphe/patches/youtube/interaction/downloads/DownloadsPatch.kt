@@ -42,12 +42,11 @@ import app.morphe.patches.shared.misc.settings.preference.NonInteractivePreferen
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.TextPreference
 import app.morphe.patches.youtube.layout.flyout.flyoutPatch
-import app.morphe.patches.youtube.layout.player.icons.copyPlayerButtonIcons
+import app.morphe.patches.youtube.layout.player.icons.copyPlayerIconStyles
 import app.morphe.patches.youtube.misc.auth.authHookPatch
 import app.morphe.patches.youtube.misc.commandrouter.commandRouterHookPatch
-import app.morphe.patches.youtube.misc.playercontrols.addTopControl
-import app.morphe.patches.youtube.misc.playercontrols.initializeTopControl
-import app.morphe.patches.youtube.misc.playercontrols.legacyPlayerControlsPatch
+import app.morphe.patches.youtube.misc.playercontrols.addPlayerTopButton
+import app.morphe.patches.youtube.misc.playercontrols.playerTopButtonsPatch
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
 import app.morphe.patches.youtube.misc.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.misc.settings.PreferenceScreen
@@ -67,7 +66,6 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private val downloadsResourcePatch = patch {
     dependsOn(
-        legacyPlayerControlsPatch,
         settingsPatch,
         // The download settings note points to its setting.
         spoofDeviceDimensionsPatch
@@ -99,7 +97,8 @@ private val downloadsResourcePatch = patch {
             SwitchPreference("morphe_external_downloader_mark_watched", summary = true)
         )
 
-        copyPlayerButtonIcons("downloads", "morphe_yt_download_button")
+        // The thin and bold icons are in the app.
+        copyPlayerIconStyles("downloads", "morphe_yt_download_button")
 
         copyResources(
             "downloads",
@@ -111,12 +110,6 @@ private val downloadsResourcePatch = patch {
                 "morphe_external_downloader_quick_audio_bold.xml"
             )
         )
-    }
-
-    finalize {
-        addTopControl("downloads",
-            "@+id/morphe_external_download_button",
-            "@+id/morphe_external_download_button")
     }
 }
 
@@ -148,7 +141,7 @@ val downloadsPatch = patch(
         formatStreamInterfacePatch,
         authHookPatch,
         videoInformationPatch,
-        legacyPlayerControlsPatch,
+        playerTopButtonsPatch,
         fixProtoLibraryPatch,
         elementProtoParserHookPatch,
         flyoutPatch,
@@ -159,7 +152,7 @@ val downloadsPatch = patch(
     compatibleWith(COMPATIBILITY_YOUTUBE)
 
     execute {
-        initializeTopControl(EXTENSION_BUTTON)
+        addPlayerTopButton(EXTENSION_BUTTON)
 
         setExtensionIsPatchIncluded(EXTENSION_CLASS)
         setExtensionIsPatchIncluded(EXTENSION_SHORTS_DOWNLOAD_BUTTON)
