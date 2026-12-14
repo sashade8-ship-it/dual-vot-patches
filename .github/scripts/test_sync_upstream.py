@@ -1493,13 +1493,23 @@ class SyncUpstreamTests(unittest.TestCase):
                   mock.patch.object(sync_upstream, "configure_git_identity"),
                   mock.patch.object(sync_upstream, "ensure_upstream_remote"),
                   mock.patch.object(sync_upstream, "output_of", return_value="controller"),
-                  mock.patch.object(sync_upstream, "bundle_version_from_git", side_effect={
-                      "upstream/dev": "2.6.0", "upstream/main": stable_version,
-                  }.__getitem__),
-                  mock.patch.object(sync_upstream, "checkout_channel", side_effect=RuntimeError("checkout")) as checkout):
-                with self.assertRaisesRegex(RuntimeError, "^checkout$"):
+                  mock.patch.object(sync_upstream, "checkout_channel") as checkout,
+                  mock.patch.object(sync_upstream, "run") as git):
+                def version(ref):
+                    checkout.assert_called_once_with("dev")
+                    return {"upstream/dev": "2.6.0", "upstream/main": stable_version}[ref]
+
+                git.return_value.returncode = 1  # Stop before building.
+                with (mock.patch.object(sync_upstream, "bundle_version_from_git", side_effect=version),
+                      self.assertRaisesRegex(sync_upstream.SyncError, "Upstream release tag")):
                     sync_upstream.preview("dev", Path("."), "owner/repo")
-                checkout.assert_called_once_with(branch)
+
+                calls = []
+                if branch == "main":
+                    calls.append(mock.call("git", "checkout", "-B", "main", "origin/main"))
+                calls.append(mock.call("git", "show-ref", "--verify", "--quiet",
+                                       "refs/tags/v2.6.0", check=False))
+                self.assertEqual(git.call_args_list, calls)
 
     def test_player_overlay_conflicts_fail_closed(self):
         player_overlay_path = (
