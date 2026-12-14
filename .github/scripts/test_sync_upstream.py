@@ -1887,6 +1887,7 @@ class SyncUpstreamTests(unittest.TestCase):
             mock.patch.object(sync_upstream, "restore_path_from", side_effect=lambda ref, path: calls.append((ref, path))),
             mock.patch.object(sync_upstream, "unresolved_paths", return_value=[]),
             mock.patch.object(sync_upstream, "resolve_dual_yandex_string_conflicts"),
+            mock.patch.object(sync_upstream, "resolve_stable260_shared_player_button") as player_button,
             mock.patch.object(sync_upstream, "resolve_addon_compatibility_conflicts"),
         ):
             self.assertTrue(
@@ -1898,6 +1899,7 @@ class SyncUpstreamTests(unittest.TestCase):
                 )
             )
 
+        player_button.assert_called_once_with()
         self.assertIn(("HEAD", "README.md"), calls)
         for path in sync_upstream.CONTROLLER_PATHS:
             self.assertIn(("MERGE_HEAD", path), calls)
