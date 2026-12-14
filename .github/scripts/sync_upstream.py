@@ -1818,6 +1818,71 @@ def resolve_dev1498_vot_sheet_conflict() -> None:
     run("git", "add", "--", path)
 
 
+_YOUTUBE_EXTENSION = "extensions/youtube/src/main/java/app/morphe/extension/youtube"
+_VOT_PATCH_DIR = "patches/src/main/kotlin/app/morphe/patches/youtube/video/voiceovertranslation"
+DEV26013_PLAYER_CONFLICTS = {
+    VOT_BOTTOM_SHEET_PATH: (
+        "961ffaa36c075f630587cffebf6b3c50291f96c9",
+        "d3356c173cfda3aed0df46809595d2f66627f143",
+        "a2309e0f3714cb1f3aa9150ba011b664814d8da9",
+    ),
+    f"{_YOUTUBE_EXTENSION}/videoplayer/PlayerOverlayButton.java": (
+        "5bdc04dfe7ab9ecf728232f2e6a079d08aa08a50",
+        "e7150fe05007cf5d8960c4d8930d798a2b7fab23",
+        "4f7e4b54655d7360f1e96ec12379d49ccd411069",
+    ),
+    f"{_YOUTUBE_EXTENSION}/videoplayer/VoiceOverTranslationButton.java": (
+        "2b9bfe8177984e29eaaa36a9150c1443a2c3bce5",
+        "84e70a4e628bac0e6e04525063c193d39b1fd914",
+        "3a581a389d1d84410713b1588ac78084c701d0f6",
+    ),
+    f"{_VOT_PATCH_DIR}/VoiceOverTranslationPatch.kt": (
+        "64637ec75d37b8b08d0525799e5e994b0a027a97",
+        "b73c02b94c0fb1bdaa6cb249b7f4d17dc164372a",
+        "a97f9310a245c0a711026c10f62e0dcdb59dd55e",
+    ),
+}
+DEV26013_PLAYER_CLEAN_BLOBS = {
+    f"{_YOUTUBE_EXTENSION}/patches/voiceovertranslation/yandex/YandexVotBottomSheet.java":
+        "cea7dff5b0041f74d4d490522c0248133f1055ae",
+    f"{_YOUTUBE_EXTENSION}/settings/preference/PlayerButtonsLayoutPreference.java":
+        "942065456cd09b9a74af5b3f78a1366185161bcb",
+    f"{_YOUTUBE_EXTENSION}/videoplayer/PlayerButton.java":
+        "d7544bf92767e79cbc70b3f6c05104540d16c792",
+    f"{_YOUTUBE_EXTENSION}/videoplayer/YandexVoiceOverTranslationButton.java":
+        "6cb750603da77f3bed9b9d8af3daec0cdc6d57fe",
+    f"{_VOT_PATCH_DIR}/YandexVoiceOverTranslationPatch.kt":
+        "64961e0f51cd03f7ee98df0176a44a66a3ac22b6",
+    "patches/src/main/resources/yandexvoiceovertranslationbutton/host/layout/"
+    "youtube_controls_bottom_ui_container.xml": "49cc49fffa2ca7c7ce6138e1bce9139062569448",
+}
+
+
+def resolve_dev26013_player_layout() -> None:
+    """Move both VoT buttons to Morphe's unified thin/bold layout after the reviewed merge."""
+    if not DEV26013_PLAYER_CONFLICTS.keys() <= set(unresolved_paths()):
+        return
+
+    expected = {
+        path: dict(enumerate(blobs, start=1))
+        for path, blobs in DEV26013_PLAYER_CONFLICTS.items()
+    }
+    expected.update({path: {0: blob} for path, blob in DEV26013_PLAYER_CLEAN_BLOBS.items()})
+    indexed = {}
+    for entry in output_of("git", "ls-files", "--stage", "--", *expected).splitlines():
+        details, path = entry.split("\t", 1)
+        _, blob, stage = details.split()
+        indexed.setdefault(path, {})[int(stage)] = blob
+    if indexed != expected:
+        return
+
+    # Start with Morphe's unified overlay. Reapply the Dual coordinator, precise
+    # VoT sliders and Yandex countdown button against those exact file versions.
+    for path in DEV26013_PLAYER_CONFLICTS:
+        restore_path_from("MERGE_HEAD", path)
+    run("git", "apply", "--index", ".github/scripts/migrations/dev26013-player-buttons.patch")
+
+
 STABLE200_TEST_DEPENDENCY_BLOBS = (
     "7a2fff6a111f9da115c1687986b3f5fa64888287",
     "d61a7a1901f678649db40ed60f44d8cc99fca653",
@@ -2083,6 +2148,7 @@ def merge_ref(
         resolve_dev2601_isolation_transition()
     resolve_dual_yandex_string_conflicts()
     resolve_dual_yandex_arrays_conflict()
+    resolve_dev26013_player_layout()
     resolve_addon_compatibility_conflicts()
     resolve_streaming_data_request_conflict()
     resolve_dev148_settings_conflict()
