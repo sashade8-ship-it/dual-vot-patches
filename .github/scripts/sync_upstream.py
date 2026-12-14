@@ -2918,12 +2918,13 @@ def preview(channel: str, output_dir: Path, repository: str) -> None:
     configure_git_identity()
     ensure_upstream_remote()
     branch = "main" if channel == "stable" else "dev"
+    checkout_channel(branch)
     version = bundle_version_from_git(f"upstream/{branch}")
     # Production publishes the Stable artifact when both channels use the
     # same Morphe tag. Preview that tree, not a direct Dev-to-tag merge.
     if channel == "dev" and version == bundle_version_from_git("upstream/main"):
         branch = "main"
-    checkout_channel(branch)
+        run("git", "checkout", "-B", branch, f"origin/{branch}")
 
     validate_version(version)
     tag = f"refs/tags/v{version}"
