@@ -1152,11 +1152,15 @@ class SyncUpstreamTests(unittest.TestCase):
                 run.assert_not_called()
 
     def test_dev1498_vot_sheet_keeps_upstream_titles_and_dual_fine_sliders(self):
-        ours = (sync_upstream.ROOT / sync_upstream.VOT_BOTTOM_SHEET_PATH).read_text(encoding="utf-8")
-        start = "    private static LinearLayout makeSliderRow("
         end = "    private static int secondaryColor("
-        slider = ours[ours.index(start):ours.index(end)]
-        # Valid for both the old stable and already published dev.8 source.
+        slider = (
+            "    private static LinearLayout makeSliderRow(IntegerSetting setting) {\n"
+            "        int dragStep = setting == Settings.VOT_MAX_SPEECH_RATE ? 1 : 5;\n"
+            "        makeValueStepButton(() -> applyValue.accept(setting.get() - 1));\n"
+            "        return makeValueStepButton(() -> applyValue.accept(setting.get() + 1));\n"
+            "    }\n\n"
+        )
+        ours = slider + end + "int fg) { return fg; }\n"
         theirs = (
             "import android.content.Context;\n"
             "import android.widget.ScrollView;\n"
@@ -1390,6 +1394,42 @@ class SyncUpstreamTests(unittest.TestCase):
                 base, ours.replace("old", "changed"), theirs
             )
 
+    def test_dev26013_player_layout_requires_every_reviewed_blob(self):
+        conflicts = sync_upstream.DEV26013_PLAYER_CONFLICTS
+        indexed = [
+            (path, stage, blob)
+            for path, blobs in conflicts.items()
+            for stage, blob in enumerate(blobs, start=1)
+        ] + [
+            (path, 0, blob)
+            for path, blob in sync_upstream.DEV26013_PLAYER_CLEAN_BLOBS.items()
+        ]
+
+        def index_output(entries):
+            return "\n".join(f"100644 {blob} {stage}\t{path}" for path, stage, blob in entries)
+
+        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=list(conflicts)),
+              mock.patch.object(sync_upstream, "output_of") as output,
+              mock.patch.object(sync_upstream, "restore_path_from") as restore,
+              mock.patch.object(sync_upstream, "run") as git):
+            for position, (path, stage, blob) in enumerate(indexed):
+                with self.subTest(path=path, stage=stage):
+                    changed = indexed.copy()
+                    changed[position] = (path, stage, "0" * len(blob))
+                    output.return_value = index_output(changed)
+                    sync_upstream.resolve_dev26013_player_layout()
+                    restore.assert_not_called()
+                    git.assert_not_called()
+
+            output.return_value = index_output(indexed)
+            sync_upstream.resolve_dev26013_player_layout()
+            self.assertEqual(
+                restore.call_args_list, [mock.call("MERGE_HEAD", path) for path in conflicts]
+            )
+            git.assert_called_once_with(
+                "git", "apply", "--index", ".github/scripts/migrations/dev26013-player-buttons.patch"
+            )
+
     def test_player_overlay_conflicts_fail_closed(self):
         player_overlay_path = (
             "extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/"
@@ -1407,6 +1447,33 @@ class SyncUpstreamTests(unittest.TestCase):
 
         self.assertIn("public static <T extends ImageView> T addButton", source)
         self.assertIn("static float getButtonWidthPercentage", source)
+        if "PlayerButtonsLayout.CURRENT.isTop(id)" in source:
+            self.assertIn("return isEnabled == null || isEnabled.getAsBoolean();", source)
+            self.assertIn("PlayerTopButtons.addFromBottom", source)
+            self.assertIn("layout.indexOf(button) < layout.indexOf(other)", source)
+            self.assertIn("available / (extraButtons * width)", source)
+            self.assertIn("controller.sourceRef.get() == source && controller.isEnabled()", source)
+            button = root / next(
+                path for path in sync_upstream.DEV26013_PLAYER_CLEAN_BLOBS
+                if path.endswith("/YandexVoiceOverTranslationButton.java")
+            )
+            yandex = button.read_text(encoding="utf-8")
+            self.assertIn("PlayerButton.YANDEX_VOICE_OVER_TRANSLATION", yandex)
+            self.assertIn("new YandexCountdownButton(", yandex)
+            self.assertIn("VoiceOverTranslationCoordinator.toggleYandex()", yandex)
+            sheet = (root / sync_upstream.VOT_BOTTOM_SHEET_PATH).read_text(encoding="utf-8")
+            self.assertIn("SheetBottomDialog.createMainLayout(context,", sheet)
+            self.assertIn("setting.get() - 1", sheet)
+            self.assertIn("setting.get() + 1", sheet)
+            self.assertIn("Settings.VOT_MAX_SPEECH_RATE ? 1 : 5", sheet)
+            yandex_sheet = root / next(
+                path for path in sync_upstream.DEV26013_PLAYER_CLEAN_BLOBS
+                if path.endswith("/YandexVotBottomSheet.java")
+            )
+            sheet = yandex_sheet.read_text(encoding="utf-8")
+            self.assertIn("SheetBottomDialog.createMainLayout(context);", sheet)
+            self.assertIn("SheetBottomDialog.addScrollableContent(mainLayout, contentLayout);", sheet)
+            return
         self.assertIn(
             "return isEnabled == null || isEnabled.isButtonCurrentlyEnabled();",
             source,
