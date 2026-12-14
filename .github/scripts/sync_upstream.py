@@ -2220,8 +2220,7 @@ def merge_ref(
 
     if controller_preference == "theirs":
         resolve_dev2601_isolation_transition()
-        if project_preference == "theirs":
-            resolve_stable260_shared_player_button()
+        resolve_stable260_shared_player_button()
     resolve_dual_yandex_string_conflicts()
     resolve_dual_yandex_arrays_conflict()
     resolve_dev26013_player_layout()
