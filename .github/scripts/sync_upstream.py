@@ -1843,6 +1843,8 @@ DEV26013_PLAYER_CONFLICTS = {
     ),
 }
 DEV26013_PLAYER_CLEAN_BLOBS = {
+    "extensions/shared/library/src/main/java/app/morphe/extension/shared/ui/SheetBottomDialog.java":
+        "1e273eb6f3389fef4c2773dec49eff78472a73f7",
     f"{_YOUTUBE_EXTENSION}/patches/voiceovertranslation/yandex/YandexVotBottomSheet.java":
         "cea7dff5b0041f74d4d490522c0248133f1055ae",
     f"{_YOUTUBE_EXTENSION}/settings/preference/PlayerButtonsLayoutPreference.java":

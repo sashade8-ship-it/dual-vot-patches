@@ -1466,6 +1466,13 @@ class SyncUpstreamTests(unittest.TestCase):
             self.assertIn("setting.get() - 1", sheet)
             self.assertIn("setting.get() + 1", sheet)
             self.assertIn("Settings.VOT_MAX_SPEECH_RATE ? 1 : 5", sheet)
+            yandex_sheet = root / next(
+                path for path in sync_upstream.DEV26013_PLAYER_CLEAN_BLOBS
+                if path.endswith("/YandexVotBottomSheet.java")
+            )
+            sheet = yandex_sheet.read_text(encoding="utf-8")
+            self.assertIn("SheetBottomDialog.createMainLayout(context);", sheet)
+            self.assertIn("SheetBottomDialog.addScrollableContent(mainLayout, contentLayout);", sheet)
             return
         self.assertIn(
             "return isEnabled == null || isEnabled.isButtonCurrentlyEnabled();",
