@@ -1430,6 +1430,77 @@ class SyncUpstreamTests(unittest.TestCase):
                 "git", "apply", "--index", ".github/scripts/migrations/dev26013-player-buttons.patch"
             )
 
+    def test_stable260_player_layout_reuses_dev_migration_with_stable_icons(self):
+        conflicts = sync_upstream.STABLE260_PLAYER_CONFLICTS
+        indexed = [
+            (path, stage, blob)
+            for path, blobs in conflicts.items()
+            for stage, blob in enumerate(blobs, start=1)
+        ] + [
+            (path, 0, blob)
+            for path, blob in sync_upstream.STABLE260_PLAYER_CLEAN_BLOBS.items()
+        ]
+
+        def index_output(entries):
+            return "\n".join(f"100644 {blob} {stage}\t{path}" for path, stage, blob in entries)
+
+        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=list(conflicts)),
+              mock.patch.object(sync_upstream, "output_of") as output,
+              mock.patch.object(sync_upstream, "restore_path_from") as restore,
+              mock.patch.object(sync_upstream, "use_yandex_shared_slide_duration") as slide,
+              mock.patch.object(sync_upstream, "run") as git):
+            for position, (path, stage, blob) in enumerate(indexed):
+                with self.subTest(path=path, stage=stage):
+                    changed = indexed.copy()
+                    changed[position] = (path, stage, "0" * len(blob))
+                    output.return_value = index_output(changed)
+                    sync_upstream.resolve_dev26013_player_layout()
+                    restore.assert_not_called()
+                    slide.assert_not_called()
+                    git.assert_not_called()
+
+            output.return_value = index_output(indexed)
+            sync_upstream.resolve_dev26013_player_layout()
+            self.assertEqual(restore.call_args_list,
+                             [mock.call("MERGE_HEAD", path) for path in conflicts])
+            slide.assert_called_once_with(sync_upstream._YANDEX_SHEET_PATH)
+            self.assertEqual(git.call_args_list, [
+                mock.call("git", "apply", "--index", f"--exclude={sync_upstream._PLAYER_BUTTON_PATH}",
+                          ".github/scripts/migrations/dev26013-player-buttons.patch"),
+                mock.call("git", "apply", "--index", ".github/scripts/migrations/stable260-player-button.patch"),
+            ])
+
+    def test_stable260_shared_player_button_requires_exact_inputs(self):
+        expected = sync_upstream.STABLE260_SHARED_PLAYER_BUTTON_BLOBS
+        path = sync_upstream._PLAYER_BUTTON_PATH
+        with (mock.patch.object(sync_upstream, "unresolved_paths", return_value=[path]),
+              mock.patch.object(sync_upstream, "output_of") as output,
+              mock.patch.object(sync_upstream, "restore_path_from") as restore):
+            for stage in range(len(expected)):
+                with self.subTest(stage=stage):
+                    changed = list(expected)
+                    changed[stage] = "unknown"
+                    output.side_effect = changed
+                    sync_upstream.resolve_stable260_shared_player_button()
+                    restore.assert_not_called()
+            output.side_effect = expected
+            sync_upstream.resolve_stable260_shared_player_button()
+            restore.assert_called_once_with("MERGE_HEAD", path)
+
+    def test_dev_preview_uses_stable_tree_for_shared_upstream_tag(self):
+        for stable_version, branch in (("2.6.0", "main"), ("2.5.0", "dev")):
+            with (self.subTest(branch=branch),
+                  mock.patch.object(sync_upstream, "configure_git_identity"),
+                  mock.patch.object(sync_upstream, "ensure_upstream_remote"),
+                  mock.patch.object(sync_upstream, "output_of", return_value="controller"),
+                  mock.patch.object(sync_upstream, "bundle_version_from_git", side_effect={
+                      "upstream/dev": "2.6.0", "upstream/main": stable_version,
+                  }.__getitem__),
+                  mock.patch.object(sync_upstream, "checkout_channel", side_effect=RuntimeError("checkout")) as checkout):
+                with self.assertRaisesRegex(RuntimeError, "^checkout$"):
+                    sync_upstream.preview("dev", Path("."), "owner/repo")
+                checkout.assert_called_once_with(branch)
+
     def test_player_overlay_conflicts_fail_closed(self):
         player_overlay_path = (
             "extensions/youtube/src/main/java/app/morphe/extension/youtube/videoplayer/"
