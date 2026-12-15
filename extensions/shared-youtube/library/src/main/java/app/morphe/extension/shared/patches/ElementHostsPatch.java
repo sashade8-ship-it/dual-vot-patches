@@ -132,6 +132,11 @@ public final class ElementHostsPatch {
          */
         @Nullable
         Object patch_getOwner();
+
+        /**
+         * @return If the paint unit has no color, border or drawable, such as the space around a badge.
+         */
+        boolean patch_drawsNothing();
     }
 
     /**
@@ -239,6 +244,13 @@ public final class ElementHostsPatch {
      */
     private static final Map<View, WeakReference<Object>> rootViewProcessors =
             Collections.synchronizedMap(new WeakHashMap<>());
+
+    /**
+     * Layouts of the placeholders drawn by RenderNext text paint units -> layout of the text
+     * that RenderNext laid out, see {@link #createPlaceholderLayout(Layout, CharSequence)}.
+     * Placeholders are created on the layout threads of RenderNext.
+     */
+    private static final Map<Layout, Layout> placeholderLayouts = Collections.synchronizedMap(new WeakHashMap<>());
 
     /**
      * Injection point.
@@ -612,7 +624,8 @@ public final class ElementHostsPatch {
             return bounds;
         }
         for (Object unit : getDrawnUnits(view)) {
-            if (unit instanceof TextPaintUnitInterface || unit instanceof ImagePaintUnitInterface) {
+            if (unit instanceof TextPaintUnitInterface || unit instanceof ImagePaintUnitInterface
+                    || isEmptyBackground(unit)) {
                 continue;
             }
             Rect unitBounds = getBounds(view, unit);
@@ -622,6 +635,14 @@ public final class ElementHostsPatch {
             }
         }
         return bounds;
+    }
+
+    /**
+     * @return If the paint unit is a RenderNext background that draws nothing, such as the space around a badge,
+     *         which is not part of what is shown.
+     */
+    public static boolean isEmptyBackground(Object unit) {
+        return unit instanceof BackgroundPaintUnitInterface background && background.patch_drawsNothing();
     }
 
     /**
@@ -683,26 +704,77 @@ public final class ElementHostsPatch {
      * RenderNext lays out its elements in its native code, so a text can't be laid out bigger than it was.
      * Must be called on the main thread.
      *
-     * @param view   The view that draws the paint unit, which is invalidated.
-     * @param layout The current layout of the paint unit, see {@link #getTextLayout(Object)}.
+     * @param view            The view that draws the paint unit, which is invalidated.
+     * @param layout          The current layout of the paint unit, see {@link #getTextLayout(Object)}.
+     * @param allowEllipsized If the new text can be replaced even if it is cut with an ellipsis
+     *                        in the bounds while the text was not.
      * @return If the text was replaced. Not replaced if the new text does not fit, and is cut with an ellipsis
-     *         while the text was not, or if RenderNext laid out the paint unit again meanwhile.
+     *         while the text was not (unless ellipsized replacements are allowed),
+     *         or if RenderNext laid out the paint unit again meanwhile.
      */
-    public static boolean replaceText(View view, Object unit, Layout layout, CharSequence newText) {
-        final int lineCount = layout.getLineCount();
-        Layout newLayout = StaticLayout.Builder.obtain(newText, 0, newText.length(), layout.getPaint(), layout.getWidth())
-                .setAlignment(layout.getAlignment())
-                .setLineSpacing(layout.getSpacingAdd(), layout.getSpacingMultiplier())
-                .setIncludePad(layout.getTopPadding() != 0 || layout.getBottomPadding() != 0)
-                .setEllipsize(TextUtils.TruncateAt.END)
-                .setMaxLines(lineCount)
-                .build();
-        if ((isEllipsized(newLayout) && !isEllipsized(layout)) || getTextLayout(unit) != layout) {
+    public static boolean replaceText(View view, Object unit, Layout layout, CharSequence newText,
+                                      boolean allowEllipsized) {
+        // A placeholder is replaced in the bounds of the text it's drawn in place of.
+        Layout laidOutLayout = placeholderLayouts.getOrDefault(layout, layout);
+        Layout newLayout = buildLayout(newText, laidOutLayout);
+        if ((!allowEllipsized && isEllipsized(newLayout) && !isEllipsized(laidOutLayout))
+                || getTextLayout(unit) != layout) {
             return false;
         }
         setTextLayout(unit, newLayout);
         view.invalidate();
         return true;
+    }
+
+    /**
+     * @return A layout of a placeholder drawn by a RenderNext text paint unit in place of the text of the layout,
+     *         in the same width and number of lines. The text is drawn again with
+     *         {@link #restorePlaceholderText(View, Object, Layout)}, and a text that replaces the placeholder
+     *         with {@link #replaceText(View, Object, Layout, CharSequence, boolean)} is laid out in the bounds of the text.
+     */
+    public static Layout createPlaceholderLayout(Layout layout, CharSequence placeholder) {
+        Layout placeholderLayout = buildLayout(placeholder, layout);
+        placeholderLayouts.put(placeholderLayout, layout);
+        return placeholderLayout;
+    }
+
+    /**
+     * @return If the layout is a placeholder, see {@link #createPlaceholderLayout(Layout, CharSequence)}.
+     */
+    public static boolean isPlaceholderLayout(Layout layout) {
+        return placeholderLayouts.containsKey(layout);
+    }
+
+    /**
+     * Draws again the text of a RenderNext text paint unit in place of its placeholder,
+     * see {@link #createPlaceholderLayout(Layout, CharSequence)}. Must be called on the main thread.
+     *
+     * @param view   The view that draws the paint unit, which is invalidated.
+     * @param layout The current layout of the paint unit, see {@link #getTextLayout(Object)}.
+     * @return If the layout was a placeholder, and the text is drawn again.
+     */
+    public static boolean restorePlaceholderText(View view, Object unit, Layout layout) {
+        Layout laidOutLayout = placeholderLayouts.get(layout);
+        if (laidOutLayout == null || getTextLayout(unit) != layout) {
+            return false;
+        }
+        setTextLayout(unit, laidOutLayout);
+        view.invalidate();
+        return true;
+    }
+
+    /**
+     * @return A layout of the text with the same paint, width and number of lines as the layout,
+     *         cut with an ellipsis if the text does not fit.
+     */
+    private static Layout buildLayout(CharSequence text, Layout layout) {
+        return StaticLayout.Builder.obtain(text, 0, text.length(), layout.getPaint(), layout.getWidth())
+                .setAlignment(layout.getAlignment())
+                .setLineSpacing(layout.getSpacingAdd(), layout.getSpacingMultiplier())
+                .setIncludePad(layout.getTopPadding() != 0 || layout.getBottomPadding() != 0)
+                .setEllipsize(TextUtils.TruncateAt.END)
+                .setMaxLines(layout.getLineCount())
+                .build();
     }
 
     private static boolean isEllipsized(Layout layout) {
@@ -801,6 +873,37 @@ public final class ElementHostsPatch {
                 }
             });
         }
+    }
+
+    /**
+     * @return If a layer of a RenderNext view clips to its outline and covers the bounds,
+     *         such as the rounded corners of a thumbnail or a card.
+     */
+    public static boolean hasClippedLayer(View view, Rect bounds, int tolerance) {
+        boolean[] found = {false};
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && view instanceof PaintUnitsInterface paintUnits) {
+            forEachLayer(paintUnits, (layer, renderNode) -> found[0] |= renderNode.getClipToOutline()
+                    && coversBounds(getBounds(view, layer), bounds, tolerance));
+        }
+        return found[0];
+    }
+
+    /**
+     * @return If the outer bounds have the same left, top and right edges as the bounds, within the tolerance,
+     *         and end at their bottom or below it, such as a card with a thumbnail at its top.
+     */
+    public static boolean coversBounds(Rect outer, Rect bounds, int tolerance) {
+        return Math.abs(outer.left - bounds.left) <= tolerance
+                && Math.abs(outer.top - bounds.top) <= tolerance
+                && Math.abs(outer.right - bounds.right) <= tolerance
+                && outer.bottom >= bounds.bottom - tolerance;
+    }
+
+    /**
+     * @return If the paint unit has its own bounds in this app version, see {@link #getBounds(View, Object)}.
+     */
+    public static boolean hasBounds(@Nullable Object unit) {
+        return unit instanceof PaintUnitInterface paintUnit && paintUnit.patch_getBounds() != null;
     }
 
     /**
