@@ -142,6 +142,36 @@ class SyncUpstreamTests(unittest.TestCase):
             with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
                 merge(invalid)
 
+    def test_dev2703_streaming_keeps_direct_stream_parameters_without_resolver(self):
+        ours = (
+            "                if (isPlaybackFetch) passFetchGate(videoId);\n"
+            "                return fetch(resolveVideoIdToFetch(videoId), playerHeaders, includeVideoDetails,\n"
+            "                        clientOrder, isDownload, directStreamsOnly);\n"
+        )
+        theirs = (
+            "                if (!isDownload) passFetchGate(videoId);\n"
+            "                return fetch(videoId, playerHeaders, includeVideoDetails,\n"
+            "                        clientOrder, isDownload);\n"
+        )
+        conflict = "<<<<<<< HEAD\n" + ours + "=======\n" + theirs + ">>>>>>> v2.7.0-dev.3\n"
+        before = "        this.future = Utils.submitOnBackgroundThread(() -> {\n            try {\n"
+        after = "            } finally {\n"
+        merge = sync_upstream.merge_streaming_data_request_dev2703
+        self.assertEqual(
+            merge(before + conflict + after),
+            before
+            + "                if (isPlaybackFetch) passFetchGate(videoId);\n"
+            + "                return fetch(videoId, playerHeaders, includeVideoDetails,\n"
+            + "                        clientOrder, isDownload, directStreamsOnly);\n"
+            + after,
+        )
+        for invalid in (
+            conflict.replace("isPlaybackFetch", "needsPlayback"),
+            conflict + conflict,
+        ):
+            with self.subTest(invalid=invalid), self.assertRaises(sync_upstream.SyncError):
+                merge(invalid)
+
     def test_dev2602_patch_build_keeps_both_imports_and_metadata(self):
         dual_import = "import java.util.Properties\n"
         zopfli_imports = (
@@ -170,6 +200,9 @@ class SyncUpstreamTests(unittest.TestCase):
              sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.STREAMING_DATA_REQUEST_PATH,
              sync_upstream.STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS,
+             sync_upstream.resolve_streaming_data_request_conflict),
+            (sync_upstream.STREAMING_DATA_REQUEST_PATH,
+             sync_upstream.STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS,
              sync_upstream.resolve_streaming_data_request_conflict),
             (sync_upstream.DEV148_SETTINGS_PATH, sync_upstream.STABLE240_SETTINGS_CONFLICT_BLOBS,
              sync_upstream.resolve_dev2411_settings_conflict),

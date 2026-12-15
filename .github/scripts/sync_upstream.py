@@ -1458,6 +1458,26 @@ def merge_streaming_data_request_dev2602(source: str) -> str:
     )
 
 
+STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS = (
+    "1d282b35968cdb321c249ecf8a7c743996309577",
+    "f4367adc0140208c9f30cd27a733ee1a8356688c",
+    "dedca70b7500d0ade0a951e314d2890ef8f16fa9",
+)
+
+# Upstream removed the video-id resolver. Keep the Dual direct-stream
+# parameters and playback-fetch gate on the simplified fetch call.
+STREAMING_RESOLVER_REMOVAL_CONFLICT = (
+    "93bb07a7471eb4c0f29b67d48b2a3f1b14a2099a9ccfe3ee90a241a37b8364f8",
+    lambda ours, theirs: ours.replace(
+        "fetch(resolveVideoIdToFetch(videoId),", "fetch(videoId,", 1
+    ),
+)
+
+
+def merge_streaming_data_request_dev2703(source: str) -> str:
+    return merge_reviewed_source_conflict(source, *STREAMING_RESOLVER_REMOVAL_CONFLICT)
+
+
 def merge_streaming_data_request_dev2508(source: str) -> str:
     # Keep the per-request client list and return direct audio failures before
     # Morphe's final retry, which can update the preferred playback client.
@@ -1490,6 +1510,7 @@ def resolve_streaming_data_request_conflict() -> None:
                        STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS,
+                       STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS,
                        STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS):
         destination = ROOT / STREAMING_DATA_REQUEST_PATH
@@ -1506,6 +1527,7 @@ def resolve_streaming_data_request_conflict() -> None:
             STREAMING_DATA_REQUEST_DEV2412_CONFLICT_BLOBS: merge_streaming_data_request_dev2412,
             STREAMING_DATA_REQUEST_DEV2508_CONFLICT_BLOBS: merge_streaming_data_request_dev2508,
             STREAMING_DATA_REQUEST_DEV2602_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
+            STREAMING_DATA_REQUEST_DEV2703_CONFLICT_BLOBS: merge_streaming_data_request_dev2703,
             STREAMING_DATA_REQUEST_STABLE260_CONFLICT_BLOBS: merge_streaming_data_request_dev2602,
             STREAMING_DATA_REQUEST_STABLE240_CONFLICT_BLOBS: merge_streaming_data_request_stable240,
             STREAMING_DATA_REQUEST_DEV237_CONFLICT_BLOBS: merge_streaming_data_request_dev237,
