@@ -406,6 +406,53 @@ class SyncUpstreamTests(unittest.TestCase):
                     path.write_text.assert_not_called()
                     run.assert_not_called()
 
+    def test_potoken_reset_migration_restores_dual_cache_reset(self):
+        removed_blob = "c664ab0a1f4595d02fb13c992a075501ed9aa53b"
+        anchor = (
+            "    private static final Map<String, PoTokenResult> poTokenResults = Collections.synchronizedMap(\n"
+            "            Utils.createSizeRestrictedMap(MAX_CACHED_PO_TOKENS));\n"
+            "\n"
+            "    private PoTokenManager() {\n"
+            "    }\n"
+        )
+        source = anchor + "\n    /**\n"
+        expected = (
+            anchor
+            + "\n    public static void reset() {\n"
+            + "        poTokenResults.clear();\n"
+            + "    }\n"
+            + "\n    /**\n"
+        )
+        for blob, should_migrate in (
+            (removed_blob, True),
+            ("0" * 40, False),
+        ):
+            with (self.subTest(blob=blob),
+                  mock.patch.object(sync_upstream, "output_of", return_value=blob),
+                  mock.patch.object(sync_upstream, "run") as run,
+                  mock.patch.object(sync_upstream, "ROOT") as root):
+                path = root.__truediv__.return_value
+                path.read_text.return_value = source
+                sync_upstream.migrate_potoken_reset()
+                if should_migrate:
+                    path.write_text.assert_called_once_with(
+                        expected, encoding="utf-8", newline=""
+                    )
+                    run.assert_called_once_with(
+                        "git", "add", "--", sync_upstream.POTOKEN_MANAGER_PATH
+                    )
+                else:
+                    path.write_text.assert_not_called()
+                    run.assert_not_called()
+        for invalid in (source.replace(anchor, ""), expected):
+            with (self.subTest(invalid=invalid),
+                  mock.patch.object(sync_upstream, "output_of", return_value=removed_blob),
+                  mock.patch.object(sync_upstream, "run"),
+                  mock.patch.object(sync_upstream, "ROOT") as root,
+                  self.assertRaises(sync_upstream.SyncError)):
+                root.__truediv__.return_value.read_text.return_value = invalid
+                sync_upstream.migrate_potoken_reset()
+
     def test_dev237_streaming_keeps_dual_clients_without_obsolete_web_skip(self):
         conflict = (MODULE_PATH.parent / "fixtures/StreamingDataRequest-dev237-conflicts.txt").read_text(
             encoding="utf-8"

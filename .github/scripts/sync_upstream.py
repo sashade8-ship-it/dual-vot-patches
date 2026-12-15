@@ -105,6 +105,10 @@ STREAMING_DATA_REQUEST_PATH = (
     "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/"
     "spoof/requests/StreamingDataRequest.java"
 )
+POTOKEN_MANAGER_PATH = (
+    "extensions/shared-youtube/library/src/main/java/app/morphe/extension/shared/"
+    "spoof/potoken/PoTokenManager.java"
+)
 
 # Morphe 1.44.0-dev.3 added uncached download requests in the same constructor
 # and fetch loop that Dual VoT extends for ordinary byte-addressable audio
@@ -1776,6 +1780,37 @@ def migrate_yandex_slide_dialog() -> None:
     use_yandex_shared_slide_duration(caller)
 
 
+def migrate_potoken_reset() -> None:
+    """Restore the cache reset used by the Dual VoT dedicated fallback request."""
+    if output_of("git", "rev-parse", f"HEAD:{POTOKEN_MANAGER_PATH}") != (
+        "c664ab0a1f4595d02fb13c992a075501ed9aa53b"
+    ):
+        return
+    path = ROOT / POTOKEN_MANAGER_PATH
+    source = path.read_text(encoding="utf-8")
+    anchor = (
+        "    private static final Map<String, PoTokenResult> poTokenResults = Collections.synchronizedMap(\n"
+        "            Utils.createSizeRestrictedMap(MAX_CACHED_PO_TOKENS));\n"
+        "\n"
+        "    private PoTokenManager() {\n"
+        "    }\n"
+    )
+    if source.count(anchor) != 1 or "public static void reset()" in source:
+        raise SyncError("Unexpected PoTokenManager layout for the Dual VoT cache reset")
+    reset_method = (
+        "\n"
+        "    public static void reset() {\n"
+        "        poTokenResults.clear();\n"
+        "    }\n"
+    )
+    path.write_text(
+        source.replace(anchor, anchor + reset_method, 1),
+        encoding="utf-8",
+        newline="",
+    )
+    run("git", "add", "--", POTOKEN_MANAGER_PATH)
+
+
 def use_yandex_shared_slide_duration(caller: str) -> None:
     path = ROOT / caller
     source = path.read_text(encoding="utf-8")
@@ -2708,6 +2743,7 @@ def prepare(channel: str, output_dir: Path, repository: str) -> None:
     merge_ref(upstream_tag, project_preference="ours", label=f"Morphe {upstream_version}")
     migrate_yandex_oauth_dialogs()
     migrate_yandex_slide_dialog()
+    migrate_potoken_reset()
 
     # The Dual VoT revision identifies our feature set, not the Morphe base.
     # Preserve it when only upstream Morphe changes, and keep stable/dev on the
@@ -2956,6 +2992,7 @@ def preview(channel: str, output_dir: Path, repository: str) -> None:
     merge_ref(tag, "ours", f"Morphe {version}")
     migrate_yandex_oauth_dialogs()
     migrate_yandex_slide_dialog()
+    migrate_potoken_reset()
 
     revision = dualvot_revision(bundle_version_from_git("HEAD"))
     candidate_version = f"{version}-dualvot.{format_dualvot_revision(revision)}"
