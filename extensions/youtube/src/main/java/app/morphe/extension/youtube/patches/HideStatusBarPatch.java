@@ -14,7 +14,6 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Build;
-import android.os.Bundle;
 import android.view.DisplayCutout;
 import android.view.View;
 import android.view.ViewGroup;
@@ -33,6 +32,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import app.morphe.extension.shared.Logger;
+import app.morphe.extension.shared.utils.ActivityLifecycleAdapter;
 import app.morphe.extension.youtube.settings.Settings;
 import app.morphe.extension.youtube.shared.EngagementPanel;
 import app.morphe.extension.youtube.shared.PlayerType;
@@ -87,8 +87,7 @@ public final class HideStatusBarPatch {
      * and a theme the activity sets after that, such as the Morphe settings theme, is not applied.
      */
     private static final Application.ActivityLifecycleCallbacks ACTIVITY_LIFECYCLE_CALLBACKS
-            = new Application.ActivityLifecycleCallbacks() {
-
+            = new ActivityLifecycleAdapter() {
         public void onActivityStarted(@NonNull Activity activity) {
             try {
                 hideStatusBar(activity);
@@ -96,13 +95,6 @@ public final class HideStatusBarPatch {
                 Logger.printException(() -> "onActivityStarted failure", ex);
             }
         }
-
-        public void onActivityCreated(@NonNull Activity a, @Nullable Bundle b) {}
-        public void onActivityResumed(@NonNull Activity a) {}
-        public void onActivityPaused(@NonNull Activity a) {}
-        public void onActivityStopped(@NonNull Activity a) {}
-        public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) {}
-        public void onActivityDestroyed(@NonNull Activity a) {}
     };
 
     private static boolean activityLifecycleCallbacksRegistered;
@@ -117,8 +109,7 @@ public final class HideStatusBarPatch {
      * when it is initialized, so its position is watched once it is started.
      */
     private static final Application.ActivityLifecycleCallbacks WINDOW_POSITION_LIFECYCLE_CALLBACKS
-            = new Application.ActivityLifecycleCallbacks() {
-
+            = new ActivityLifecycleAdapter() {
         public void onActivityStarted(@NonNull Activity activity) {
             try {
                 if (windowPositionActivities.remove(activity)) {
@@ -133,13 +124,6 @@ public final class HideStatusBarPatch {
                 Logger.printException(() -> "onActivityStarted window position failure", ex);
             }
         }
-
-        public void onActivityCreated(@NonNull Activity a, @Nullable Bundle b) {}
-        public void onActivityResumed(@NonNull Activity a) {}
-        public void onActivityPaused(@NonNull Activity a) {}
-        public void onActivityStopped(@NonNull Activity a) {}
-        public void onActivitySaveInstanceState(@NonNull Activity a, @NonNull Bundle b) {}
-        public void onActivityDestroyed(@NonNull Activity a) {}
     };
 
     private static boolean windowPositionLifecycleCallbacksRegistered;
@@ -186,6 +170,12 @@ public final class HideStatusBarPatch {
      * Height of the status bar background view last logged, see {@link #hideStatusBarBackground(View)}.
      */
     private static int lastStatusBarBackgroundHeight = -1;
+
+    /**
+     * Last system window insets logged, see {@link #setSystemWindowInsetTop(Rect, View)}.
+     */
+    @Nullable
+    private static volatile String lastInsetTopLog;
 
     /**
      * Last top inset logged as kept within the status bar over the window, see {@link #limitInsetTop(Rect, String)}.
@@ -739,12 +729,32 @@ public final class HideStatusBarPatch {
         try {
             View decorView = view.getRootView();
             WindowInsets insets = decorView.getRootWindowInsets();
-            if (insets == null || isStatusBarVisible(decorView)) {
+            if (insets == null) {
                 return;
             }
 
-            systemWindowInsets.top = watchingVideo && !AVOID_CUTOUT
-                    ? 0 : getDisplayCutoutInsetTop(insets);
+            final int insetTop = systemWindowInsets.top;
+            final boolean statusBarVisible = isStatusBarVisible(decorView);
+            if (!statusBarVisible) {
+                systemWindowInsets.top = watchingVideo && !AVOID_CUTOUT
+                        ? 0 : getDisplayCutoutInsetTop(insets);
+            }
+
+            // The player overlays in fullscreen can also make room for the top of the mandatory gesture insets
+            // and of the stable insets, which keep the height of the hidden status bar on some devices
+            // (https://github.com/MorpheApp/morphe-patches/issues/6508).
+            final String insetTopLog = "System window inset top: " + insetTop + " -> " + systemWindowInsets.top
+                    + ", status bar visible: " + statusBarVisible + ", watching: " + watchingVideo
+                    + ", player type: " + PlayerType.getCurrent()
+                    + ", display cutout top: " + getDisplayCutoutInsetTop(insets)
+                    + (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    ? ", mandatory gesture insets: " + insets.getMandatorySystemGestureInsets()
+                    + ", stable insets: " + insets.getStableInsets()
+                    : ", stable inset top: " + insets.getStableInsetTop());
+            if (!insetTopLog.equals(lastInsetTopLog)) {
+                lastInsetTopLog = insetTopLog;
+                Logger.printDebug(() -> insetTopLog);
+            }
         } catch (Exception ex) {
             Logger.printException(() -> "setSystemWindowInsetTop failure", ex);
         }

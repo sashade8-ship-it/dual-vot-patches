@@ -8,7 +8,6 @@
 package app.morphe.extension.shared.patches;
 
 import android.graphics.Canvas;
-import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.RenderNode;
 import android.graphics.drawable.Drawable;
@@ -715,14 +714,15 @@ public final class ElementHostsPatch {
     public static boolean replaceText(View view, Object unit, Layout layout, CharSequence newText,
                                       boolean allowEllipsized) {
         // A placeholder is replaced in the bounds of the text it's drawn in place of.
-        Layout laidOutLayout = placeholderLayouts.getOrDefault(layout, layout);
+        Layout placeholderLayout = placeholderLayouts.get(layout);
+        Layout laidOutLayout = placeholderLayout != null ? placeholderLayout : layout;
         Layout newLayout = buildLayout(newText, laidOutLayout);
         if ((!allowEllipsized && isEllipsized(newLayout) && !isEllipsized(laidOutLayout))
                 || getTextLayout(unit) != layout) {
             return false;
         }
         setTextLayout(unit, newLayout);
-        view.invalidate();
+        invalidateDrawnUnit(view, unit);
         return true;
     }
 
@@ -759,8 +759,23 @@ public final class ElementHostsPatch {
             return false;
         }
         setTextLayout(unit, laidOutLayout);
-        view.invalidate();
+        invalidateDrawnUnit(view, unit);
         return true;
+    }
+
+    /**
+     * Draws a RenderNext view again after a paint unit it draws changed. The layers that draw the paint unit
+     * keep what they have drawn until their display list is discarded, such as the cells of the Shorts shelves.
+     */
+    private static void invalidateDrawnUnit(View view, Object unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && view instanceof PaintUnitsInterface paintUnits) {
+            forEachLayer(paintUnits, (layer, renderNode) -> {
+                if (layer instanceof PaintUnitsInterface layerUnits && isDrawnBy(layerUnits, unit)) {
+                    renderNode.discardDisplayList();
+                }
+            });
+        }
+        view.invalidate();
     }
 
     /**
@@ -835,44 +850,6 @@ public final class ElementHostsPatch {
             forEachLayer(paintUnits, (layer, renderNode) -> renderNode.discardDisplayList());
         }
         view.invalidate();
-    }
-
-    /**
-     * @return The bounds of the biggest background that a RenderNext view draws itself, relative to the view,
-     *         such as of a card without its margins. The whole view if it draws no background.
-     */
-    public static Rect getBackgroundBounds(View view) {
-        Rect biggest = new Rect();
-        for (Object unit : getDrawnUnits(view)) {
-            if (unit instanceof BackgroundPaintUnitInterface) {
-                Rect bounds = getBounds(view, unit);
-                if (bounds.width() * bounds.height() > biggest.width() * biggest.height()) {
-                    biggest = bounds;
-                }
-            }
-        }
-        return biggest.isEmpty() ? new Rect(0, 0, view.getWidth(), view.getHeight()) : biggest;
-    }
-
-    /**
-     * Sets the outline of the layers of a RenderNext view that have the bounds, such as the rounded corners
-     * of a card. RenderNext sets its own outline again when it lays out the layers.
-     */
-    public static void setLayerOutline(View view, Rect bounds, Outline outline) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && view instanceof PaintUnitsInterface paintUnits) {
-            forEachLayer(paintUnits, (layer, renderNode) -> {
-                if (!renderNode.getClipToOutline()) {
-                    return;
-                }
-                // The bounds can differ by a rounded pixel.
-                Rect layerBounds = getBounds(view, layer);
-                if (Math.abs(layerBounds.left - bounds.left) <= 1 && Math.abs(layerBounds.top - bounds.top) <= 1
-                        && Math.abs(layerBounds.right - bounds.right) <= 1
-                        && Math.abs(layerBounds.bottom - bounds.bottom) <= 1) {
-                    renderNode.setOutline(outline);
-                }
-            });
-        }
     }
 
     /**
