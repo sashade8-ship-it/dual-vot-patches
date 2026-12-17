@@ -705,6 +705,8 @@ The database is licensed under the ODC Open Database License (ODbL). Entries fro
     <string name="morphe_music_glass_action_buttons_summary">Shows the action buttons of the player, such as like and share, with a glass style, so they stay readable over animated artwork</string>
     <string name="morphe_music_fullscreen_animated_player_title">Full-screen player</string>
     <string name="morphe_music_fullscreen_animated_player_summary">Shows all animated artwork as the player background, and hides the player controls after 5 seconds or when the artwork is tapped</string>
+    <string name="morphe_music_fullscreen_exclude_apple_artwork_title">Exclude Apple Music artwork from full-screen player</string>
+    <string name="morphe_music_fullscreen_exclude_apple_artwork_summary">Shows square Apple Music artwork over the player artwork, or in the Apple Music player style, instead of as the player background where most of it is cut off</string>
     <string name="morphe_music_fullscreen_hide_status_bar_title">Hide status bar in full-screen player</string>
     <string name="morphe_music_fullscreen_hide_status_bar_summary">Hides the status bar while the player controls are hidden</string>
     <string name="morphe_music_animated_artwork_about_summary">&lt;b>Spotify Canvas&lt;/b>&lt;br>Shows the looping Canvas video as the player background. Uses your Spotify token, the same as Spotify lyrics.&lt;br>&lt;br>&lt;b>Apple Music artwork&lt;/b>&lt;br>Shows the animated album artwork over the player artwork.&lt;br>&lt;br>&lt;b>Yandex Music video shots&lt;/b>&lt;br>Shows the looping video shot as the player background. No account is needed, but Yandex Music is not available in all countries.&lt;br>&lt;br>&lt;b>Preferred artwork&lt;/b>&lt;br>If more than one is enabled, the preferred artwork is used when the song has it. Animated artwork is not shown while the player shows a video.&lt;br>&lt;br>&lt;b>Full-screen player&lt;/b>&lt;br>Shows the animated artwork of all sources as the player background. The player controls are hidden after 5 seconds, or when the artwork is tapped, and a bar shows the song, the live lyrics and the progress. Tap to show the controls again, or tap the lyrics to open them.&lt;br>&lt;br>&lt;b>Glass action buttons&lt;/b>&lt;br>Draws the action buttons of the player, such as like and share, as glass capsules. Works with or without animated artwork.&lt;br>&lt;br>&lt;b>Disclaimer&lt;/b>&lt;br>Spotify Canvas uses an unofficial Spotify API with your Spotify account. Use it with caution</string>
@@ -1319,6 +1321,16 @@ Turning crossfade on changes these settings for you. The app restarts when you l
     <string name="morphe_music_open_music_links_playlist_loaded">Playlist loaded: %1$s of %2$s songs found</string>
     <string name="morphe_music_open_music_links_not_found">Not found on YouTube Music</string>
     <string name="morphe_music_open_music_links_no_link">No Spotify, Apple Music, Deezer or TIDAL link found</string>
+
+    <!-- misc.musiclinks.shareMusicServiceLinksPatch -->
+    <!-- Button of the system share sheet that copies the link of the song on another music service. Keep it short. -->
+    <string name="morphe_music_share_music_service_link_share_button">External player</string>
+    <string name="morphe_music_share_music_service_link_title">Copy the link of</string>
+    <!-- %s is the name of a music service, such as Spotify. -->
+    <string name="morphe_music_share_music_service_link_copied">%s link copied</string>
+    <!-- %s is the name of a music service, such as Spotify. -->
+    <string name="morphe_music_share_music_service_link_not_found">No %s link found for this song</string>
+
     <string name="morphe_music_background_audio_video_search_title">Search in the background</string>
     <string name="morphe_music_background_audio_video_search_summary">Looks for the other version of each track while it plays, so switching is faster and a dot on the switch shows a music video was found. Uses more data and battery</string>
     <string name="morphe_music_background_audio_video_wifi_only_title">Search on Wi-Fi only</string>

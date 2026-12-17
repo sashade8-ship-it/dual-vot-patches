@@ -129,6 +129,9 @@ Second \"item\" text"</string>
     <string name="morphe_copy_video_link_with_timestamp_button_summary">Reverses the tap and tap-and-hold actions of \'Copy video link\' button</string>
     <string name="morphe_share_copy_link_button_success">Link copied to clipboard</string>
     <string name="morphe_share_copy_link_with_timestamp_button_success">Link with timestamp copied to clipboard</string>
+    <string name="morphe_shorts_copy_link_flyout_title">Copy link</string>
+    <string name="morphe_shorts_copy_link_flyout_button_title">Show Copy link in the Shorts menu</string>
+    <string name="morphe_shorts_copy_link_flyout_button_summary">Adds a Copy link item to the menu of the Shorts player. The link has a timestamp if \'Copy timestamp by default\' is on</string>
 
     <!-- interaction.discordrpc.discordRpcPatch -->
     <string name="morphe_discord_rpc_screen_ai_hint">Shows the video you are watching on your Discord user profile status</string>
@@ -792,6 +795,26 @@ To access Settings, enable the Settings button via Navigation → Toolbar → Sh
     <string name="morphe_hide_settings_button_title">Hide Settings button</string>
     <string name="morphe_player_control_buttons_background_opacity_title">Control buttons background opacity</string>
     <string name="morphe_player_control_buttons_background_opacity_summary">Adjust the opacity of the background behind the player control buttons and the time bar (0 is invisible, 100 is solid)</string>
+    <string name="morphe_player_top_buttons_background_title">Top buttons background</string>
+    <string name="morphe_player_top_buttons_background_summary">Shows the background of the control buttons behind the buttons at the top of the player too, so they stay readable over a bright video</string>
+
+    <!-- layout.buttons.overlay.glassPlayerControlButtonsPatch -->
+    <string name="morphe_glass_player_control_buttons_title">Glass player controls background</string>
+    <string name="morphe_glass_player_control_buttons_summary">Draws the background of the player control buttons, the video time and the fullscreen quick actions as frosted glass. Requires Android 12 or later</string>
+    <string name="morphe_glass_player_control_buttons_tint_title">Glass player controls tint</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_none">No tint</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_blue">Blue</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_green">Green</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_purple">Purple</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_pink">Pink</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_orange">Orange</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_cyan">Cyan</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_custom">Custom</string>
+    <string name="morphe_glass_player_control_buttons_tint_entry_ambient">Ambient (colors of the video)</string>
+    <string name="morphe_glass_player_control_buttons_tint_custom_color_title">Glass player controls tint color</string>
+    <string name="morphe_glass_player_control_buttons_tint_custom_color_summary">The custom color of the glass of the player controls</string>
+    <string name="morphe_glass_player_control_buttons_tint_intensity_title">Glass player controls tint intensity</string>
+    <string name="morphe_glass_player_control_buttons_tint_intensity_summary">How strong the color of the glass of the player controls is</string>
 
     <!-- layout.captions.autoCaptionsPatch -->
     <string name="morphe_auto_captions_style_title">Automatic captions</string>
@@ -2084,6 +2107,8 @@ To show the \'Audio Track\' menu, change \'Spoof video streams\' to any client e
     <!-- 'Clear Screen' should be translated using the same localized wording YouTube displays for the menu. -->
     <string name="morphe_shorts_clear_screen_button_label">Clear Screen</string>
     <string name="morphe_shorts_download_action_button_title">Show Download button</string>
+    <string name="morphe_shorts_view_count_title">Show view count</string>
+    <string name="morphe_shorts_view_count_summary">The view count of the Short is shown above the like button</string>
 
     <!-- layout.shortsautoplay.shortsAutoplayPatch -->
     <string name="morphe_shorts_autoplay_title">Autoplay Shorts</string>
