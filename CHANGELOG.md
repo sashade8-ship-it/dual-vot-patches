@@ -1,3 +1,13 @@
+## 2.7.0-dev.8-dualvot.8.6.0 (2026-12-19)
+
+### Automated Morphe update
+
+* Update the pre-release base to [Morphe Patches 2.7.0-dev.8](
+  https://github.com/MorpheApp/morphe-patches/releases/tag/v2.7.0-dev.8).
+* Preserve Google/other and Yandex voice-over translation, mutual exclusion,
+  volume controls, and automatic reset when the video changes.
+* Build and structural Dual VoT checks passed before publication.
+
 ## 2.7.0-dev.7-dualvot.8.6.0 (2026-12-19)
 
 ### Automated Morphe update
@@ -613,6 +623,17 @@ Based on Morphe Patches 2.6.0-dev.1.
 * Add 1% adjustment buttons and 5% slider steps to the built-in volume
   controls, plus matching speech-rate controls.
 * Base the integration on Morphe Patches 1.36.0.
+
+## [2.7.0-dev.8](https://github.com/MorpheApp/morphe-patches/compare/v2.7.0-dev.7...v2.7.0-dev.8) (2026-12-19)
+
+### ✨ New Features
+
+* **Reddit - Theme:** Add a color editor with a live preview and theme cards ([#6649](https://github.com/MorpheApp/morphe-patches/issues/6649)) ([d1bf5f6](https://github.com/MorpheApp/morphe-patches/commit/d1bf5f68f6d4380e4205d3c6c9e2a5794dbb0737))
+* **YouTube Music:** Add toggle to hide No connection bar offline ([#6696](https://github.com/MorpheApp/morphe-patches/issues/6696)) ([d1cabe9](https://github.com/MorpheApp/morphe-patches/commit/d1cabe9090f2200124826101d18fa2d05a2a07b3))
+
+### 🐛 Bug Fixes
+
+* **Clone app:** Clone Google Photos providers ([#6699](https://github.com/MorpheApp/morphe-patches/issues/6699)) ([4ffc9e1](https://github.com/MorpheApp/morphe-patches/commit/4ffc9e1992c46de7f788557c9a6131b5c769c265))
 
 ## [2.7.0-dev.7](https://github.com/MorpheApp/morphe-patches/compare/v2.7.0-dev.6...v2.7.0-dev.7) (2026-12-19)
 
