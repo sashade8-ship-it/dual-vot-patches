@@ -143,14 +143,14 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 #### Patches list
 
 <!-- PATCHES_START -->
-> **[v2.7.0-dev.8-dualvot.8.6.0](https://github.com/sashade8-ship-it/dual-vot-patches/releases/tag/v2.7.0-dev.8-dualvot.8.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;327 patches total
+> **[v2.7.0-dev.9-dualvot.8.6.0](https://github.com/sashade8-ship-it/dual-vot-patches/releases/tag/v2.7.0-dev.9-dualvot.8.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`dev`&nbsp;&nbsp;•&nbsp;&nbsp;328 patches total
 <details>
 <summary>📦 YouTube Music&nbsp;&nbsp;•&nbsp;&nbsp;77 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;9.50.51 | 🧪&nbsp;9.49.54 | 🧪&nbsp;9.44.56 | 9.35.54 | 9.15.51 |
+| 🧪&nbsp;9.51.51 | 🧪&nbsp;9.50.51 | 🧪&nbsp;9.44.56 | 9.35.54 | 9.15.51 |
 | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -241,7 +241,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;21.50.523 | 🧪&nbsp;21.49.128 | 🧪&nbsp;21.47.485 | 21.35.448 | 21.28.208 | 21.23.492 | 20.26.46 |
+| 🧪&nbsp;21.50.524 | 🧪&nbsp;21.49.128 | 🧪&nbsp;21.47.485 | 21.35.448 | 21.28.208 | 21.23.492 | 20.26.46 |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -397,12 +397,12 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 </details>
 
 <details>
-<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;98 patches</summary>
+<summary>📦 Reddit&nbsp;&nbsp;•&nbsp;&nbsp;99 patches</summary>
 <br>
 
 **🎯 Supported versions:**
 
-| 🧪&nbsp;2026.50.0 | 🧪&nbsp;2026.49.0 | 🧪&nbsp;2026.48.2 | 2026.40.0 | 2026.24.0 | 2026.10.0 |
+| 🧪&nbsp;2026.51.0 | 🧪&nbsp;2026.50.0 | 🧪&nbsp;2026.49.0 | 2026.40.0 | 2026.24.0 | 2026.10.0 |
 | :---: | :---: | :---: | :---: | :---: | :---: |
 
 | 💊&nbsp;Patch | 📜&nbsp;Description | ⚙️&nbsp;Options |
@@ -410,6 +410,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 | [Always show Hide](#always-show-hide) | Adds an option to always show Hide in the menu of feed posts, also when Reddit replaces it with recommendation options. This patch works with Reddit 2026.40.0 and newer. |  |
 | [App icon](#app-icon) | Adds an option to select from the Reddit app icons available in the manifest. |  |
 | [AutoModerator comments](#automoderator-comments) | Adds an option to collapse or hide comments from u/AutoModerator, other bot accounts and comments pinned by moderators. |  |
+| [Change start page](#change-start-page) | Adds an option to open a navigation bar tab, shortcut or custom feed when launching Reddit from the app icon. |  |
 | [Chat bubbles](#chat-bubbles) | Adds an option to open a chat in a floating bubble from the long-press menu of a chat. This patch works with Reddit 2026.45.0 and newer. |  |
 | [Collapse all comments](#collapse-all-comments) | Adds an option to show a button next to the comment count of a post that collapses or expands all comments. This patch works with Reddit 2026.40.0 and newer. |  |
 | [Collapsed page headers](#collapsed-page-headers) | Adds an option to open communities, custom feeds and profiles with the header collapsed into the top bar. Collapsing community headers works with Reddit 2026.24.0 and newer. |  |
