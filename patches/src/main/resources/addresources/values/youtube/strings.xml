@@ -157,6 +157,8 @@ To keep it working during background playback, set the battery usage of YouTube 
     <!-- interaction.doubletap.disableDoubleTapActionsPatch -->
     <string name="morphe_disable_chapter_skip_double_tap_title">Disable double-tap chapter skip</string>
     <string name="morphe_disable_chapter_skip_double_tap_summary">Disables the two-finger double-tap gesture that skips chapters, which may be accidentally triggered with one finger</string>
+    <string name="morphe_disable_double_tap_seek_pill_title">Disable double-tap seek pill</string>
+    <string name="morphe_disable_double_tap_seek_pill_summary">Disables the pill with the skipped seconds that follows the seekbar handle after a double-tap</string>
 
     <!-- interaction.doubletap.doubleTapLengthPatch -->
     <string name="morphe_double_tap_length_3s" translatable="false">3</string>
@@ -432,6 +434,8 @@ Info: May not work on live streams"</string>
     <string name="morphe_play_all_button_type_entry_12">Members only live streams</string>
 
     <!-- interaction.playlist.playlistPatch -->
+    <string name="morphe_keep_playlist_panel_position_title">Keep playlist panel position</string>
+    <string name="morphe_keep_playlist_panel_position_summary">The playlist below the player does not scroll when you tap a video in it</string>
     <string name="morphe_playlist_hide_removal_snackbar_title">Hide playlist removal snackbar</string>
     <string name="morphe_playlist_hide_removal_snackbar_summary">The confirmation is not shown after a video is removed from a playlist</string>
     <string name="morphe_playlist_long_press_drag_title">Long press to reorder playlist videos</string>
@@ -1394,6 +1398,8 @@ Automotive layout
     <string name="morphe_interface_ambient_colors_summary">Colors the top of the home and channel pages with a soft glow from their thumbnails, banner or avatar</string>
     <string name="morphe_shorts_ambient_mode_title">Shorts ambient mode</string>
     <string name="morphe_shorts_ambient_mode_summary">Fills the dark areas around Shorts with a soft glow in the colors of the video</string>
+    <string name="morphe_watch_page_ambient_colors_title">Watch page ambient colors</string>
+    <string name="morphe_watch_page_ambient_colors_summary">Colors the watch page below the player with a soft glow from the video thumbnail while Ambient mode is off in the player menu. Turns off Enhanced Ambient mode</string>
 
     <!-- layout.hide.autoplaypreview.hideAutoplayPreviewPatch -->
     <string name="morphe_hide_autoplay_preview_title">Hide autoplay preview</string>
@@ -1693,6 +1699,8 @@ Keywords can be any text shown in video titles. @UserName keyword hides all cont
     <string name="morphe_hide_stats_hidden_all_title">Videos hidden, all time</string>
     <string name="morphe_hide_stats_hidden_all_reset_title">Reset all time counter?</string>
 
+    <string name="morphe_show_full_feed_titles_title">Show full video titles in feeds</string>
+    <string name="morphe_show_full_feed_titles_summary">Wraps long video titles in feeds, channel videos, playlists, subscriptions and watch history</string>
     <string name="morphe_unwatched_videos_screen_title">Unwatched videos</string>
     <string name="morphe_unwatched_videos_screen_summary">Filter watched videos and choose where to show the toolbar toggle</string>
     <string name="morphe_hide_watched_videos_title">Hide watched videos</string>

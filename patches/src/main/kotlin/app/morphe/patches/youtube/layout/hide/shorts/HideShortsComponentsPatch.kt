@@ -29,6 +29,7 @@ import app.morphe.patcher.util.matchAllMethodIndicesForEach
 import app.morphe.patches.shared.misc.fix.proto.fixProtoLibraryPatch
 import app.morphe.patches.shared.misc.fix.proto.parseProtoWithRegistry
 import app.morphe.patches.shared.misc.litho.filter.addLithoFilter
+import app.morphe.patches.shared.misc.proto.hookElement
 import app.morphe.patches.shared.misc.settings.preference.PreferenceCategory
 import app.morphe.patches.shared.misc.settings.preference.SwitchPreference
 import app.morphe.patches.shared.misc.settings.preference.switchesDialogPreference
@@ -49,6 +50,7 @@ import app.morphe.patches.youtube.misc.playservice.is_21_23_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_49_or_greater
 import app.morphe.patches.youtube.misc.playservice.is_21_51_or_greater
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
+import app.morphe.patches.youtube.misc.proto.elementProtoParserHookPatch
 import app.morphe.patches.youtube.misc.settings.PreferenceScreen
 import app.morphe.patches.youtube.misc.settings.settingsPatch
 import app.morphe.patches.youtube.shared.Constants.COMPATIBILITY_YOUTUBE
@@ -197,6 +199,7 @@ val hideShortsComponentsPatch = patch(
     description = "Adds options to hide components related to Shorts."
 ) {
     dependsOn(
+        elementProtoParserHookPatch,
         engagementPanelHookPatch,
         fixProtoLibraryPatch,
         hideShortsComponentsResourcePatch,
@@ -547,6 +550,12 @@ val hideShortsComponentsPatch = patch(
                 nop
             """
         )
+
+        // endregion
+
+        // region Hide the components of the player overlay drawn with RenderNext.
+
+        hookElement("$EXTENSION_FILTER->hidePlayerOverlayComponents")
 
         // endregion
 
