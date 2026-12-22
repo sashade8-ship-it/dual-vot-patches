@@ -1205,6 +1205,10 @@ Değişiklikler şunları içerir:
   <!-- layout.feedcards.feedCardLayoutPatch -->
   <string name="morphe_feed_card_layout_title">Akış kartı düzeni</string>
   <string name="morphe_feed_card_layout_entry_1">Klasik</string>
+  <string name="morphe_feed_card_layout_entry_2">Kartlar</string>
+  <string name="morphe_feed_card_layout_entry_3">Beğenme, yorum yapma ve kaydetme düğmeleri olan kartlar</string>
+  <string name="morphe_feed_card_layout_entry_4">Avatar parıltılı kartlar</string>
+  <string name="morphe_feed_card_layout_entry_5">Beğenme, yorum yapma ve kaydetme düğmeleri ile avatar parıltısı olan kartlar</string>
   <!-- layout.feedrefresh.disableAutoFeedRefreshPatch -->
   <string name="morphe_disable_auto_feed_refresh_title">Otomatik akış yenilemeyi devre dışı bırak</string>
   <string name="morphe_disable_auto_feed_refresh_summary">Ana Sayfa ve Abonelikler akışlarının ve oynatma listelerinin güncelliğini yitirdikten sonra otomatik olarak yenilenmesini engeller</string>
@@ -1352,7 +1356,7 @@ Ayarlar → Oynatma (veya Otomatik Oynatma) → Sonraki videoyu otomatik oynat"<
   <string name="morphe_hide_feed_flyout_menu_filter_strings_summary">Gizlenecek açılır menü öğeleri</string>
   <string name="morphe_hide_floating_microphone_button_title">Yüzen mikrofon düğmesini gizle</string>
   <string name="morphe_hide_floating_microphone_button_summary">Arama önerileri ekranının sağ alt köşesindeki yüzen mikrofon düğmesini gizler</string>
-  <string name="morphe_hide_get_premium_button_title">\'Get Premium\' düğmesini gizle</string>
+  <string name="morphe_hide_get_premium_button_title">\"Premium\'a geç\" düğmesini gizle</string>
   <string name="morphe_hide_handle_title">Kullanıcı adını gizle</string>
   <string name="morphe_hide_handle_summary">Kanal kullanıcı adınızı \'Sen\' sekmesinde gizler</string>
   <string name="morphe_hide_help_feedback_menu_summary">‘Yardım &amp; geri bildirim’ menüsünü, üç nokta düğmesini kullanırken, örneğin arama sonuçlarında gizler</string>
