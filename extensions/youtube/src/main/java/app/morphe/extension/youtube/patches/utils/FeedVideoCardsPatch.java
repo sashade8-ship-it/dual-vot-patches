@@ -23,6 +23,7 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.GuardedBy;
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import java.lang.ref.WeakReference;
@@ -45,6 +46,7 @@ import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.patches.ElementHostsPatch;
+import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 import app.morphe.extension.youtube.patches.FeedEngagementCountsPatch;
 import app.morphe.extension.youtube.patches.FeedThumbnailScrubPatch;
 import app.morphe.extension.youtube.patches.FeedVideoActionsPatch;
@@ -920,7 +922,7 @@ public final class FeedVideoCardsPatch {
                                            int width, int minHeight, int depth) {
         int best = Integer.MAX_VALUE;
         // RenderNext draws the thumbnail as an image of the view of the element.
-        for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(group)) {
+        for (RenderNextElementsPatch.DrawnImage image : RenderNextElementsPatch.getDrawnImages(group)) {
             Rect bounds = image.bounds();
             if (left + bounds.left == 0 && top + bounds.top == 0 && bounds.width() == width
                     && bounds.height() >= minHeight) {
@@ -1085,7 +1087,7 @@ public final class FeedVideoCardsPatch {
                 }
             }
             // RenderNext draws the images on the views of the element.
-            for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+            for (RenderNextElementsPatch.DrawnImage image : RenderNextElementsPatch.getDrawnImages(view)) {
                 rect.set(image.bounds());
                 if (view != root) {
                     root.offsetDescendantRectToMyCoords(view, rect);
@@ -1305,7 +1307,7 @@ public final class FeedVideoCardsPatch {
         if (view instanceof ImageView) {
             addImageBounds(root, view, new Rect(0, 0, view.getWidth(), view.getHeight()), minSize, images);
         }
-        for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(view)) {
+        for (RenderNextElementsPatch.DrawnImage image : RenderNextElementsPatch.getDrawnImages(view)) {
             addImageBounds(root, view, new Rect(image.bounds()), minSize, images);
         }
         if (view instanceof ViewGroup group) {
@@ -1565,7 +1567,7 @@ public final class FeedVideoCardsPatch {
 
     @Nullable
     private static String findVideoIdByElement(ViewGroup root, boolean withDuration) {
-        byte[] element = ElementHostsPatch.getRootViewElement(ElementHostsPatch.getRootView(root));
+        byte[] element = RenderNextElementsPatch.getRootViewElement(RenderNextElementsPatch.getRootView(root));
         return element != null ? ElementVideoParser.findVideoId(element, withDuration) : null;
     }
 
@@ -1575,7 +1577,7 @@ public final class FeedVideoCardsPatch {
 
     private static boolean isCollectionCard(ViewGroup root) {
         try {
-            byte[] element = ElementHostsPatch.getRootViewElement(ElementHostsPatch.getRootView(root));
+            byte[] element = RenderNextElementsPatch.getRootViewElement(RenderNextElementsPatch.getRootView(root));
             return element != null && Boolean.TRUE.equals(ElementVideoParser.isCollection(element));
         } catch (Exception ex) {
             Logger.printException(() -> "isCollectionCard failure", ex);
@@ -1642,6 +1644,25 @@ public final class FeedVideoCardsPatch {
      * Used only on the main thread.
      */
     private static final Set<ViewGroup> scrollChecks = Collections.newSetFromMap(new WeakHashMap<>());
+    /**
+     * Root host -> what it showed when it was last checked by a scroll, see {@link #getShownContentHash(ViewGroup)}.
+     * Used only on the main thread.
+     */
+    private static final Map<ViewGroup, Integer> scrollCheckHashes = new WeakHashMap<>();
+    /**
+     * A card that is attached again is always checked, as what is drawn on it is not shown until then.
+     */
+    private static final View.OnAttachStateChangeListener scrollCheckDetachListener = new View.OnAttachStateChangeListener() {
+        @Override
+        public void onViewAttachedToWindow(@NonNull View view) {
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(@NonNull View view) {
+            view.removeOnAttachStateChangeListener(this);
+            scrollCheckHashes.remove((ViewGroup) view);
+        }
+    };
     /**
      * Root hosts that were laid out before their content was drawn, which are checked again before each frame
      * until it is. The content of an element can be drawn later without a new layout, such as by RenderNext
@@ -1794,8 +1815,8 @@ public final class FeedVideoCardsPatch {
                 String videoId = findVideoId(root);
                 // RenderNext can add the views of an element after its layout, without a new layout,
                 // such as the rows of a playlist, so the root draws nothing yet.
-                if (videoId == null && ElementHostsPatch.isRenderNextView(root) && root.getChildCount() == 0
-                        && ElementHostsPatch.getDrawnUnits(root).isEmpty()) {
+                if (videoId == null && RenderNextElementsPatch.isRenderNextView(root) && root.getChildCount() == 0
+                        && RenderNextElementsPatch.getDrawnUnits(root).isEmpty()) {
                     videoId = NOT_READY;
                 }
                 final boolean fullWidthCard = isVideoShaped(root);
@@ -1835,9 +1856,12 @@ public final class FeedVideoCardsPatch {
                 List<ViewGroup> cards = new ArrayList<>();
                 List<String> cardIds = new ArrayList<>();
                 ViewGroup sideThumbnail = null;
+                // Where the thumbnail beside the texts is, if RenderNext draws it on the root host.
+                FeedViewCountPatch.ThumbnailFrame sideFrame = null;
                 if (!fullWidthCard && !hasHorizontalList(root)) {
                     sideThumbnail = findSideThumbnail(root);
-                    if (sideThumbnail != null || findSideThumbnailImage(root) != null) {
+                    final Rect sideImage = sideThumbnail == null ? findSideThumbnailImage(root) : null;
+                    if (sideThumbnail != null || sideImage != null) {
                         // A thumbnail beside the texts can show its duration after the texts are shown.
                         retry |= videoId == null || PLAYLIST.equals(videoId);
                         // A row that enters from the top of the list shows the texts below its title first,
@@ -1848,11 +1872,15 @@ public final class FeedVideoCardsPatch {
                         if (videoId == null) {
                             videoId = findVideoIdByDescription(root, true);
                         }
-                        // Nothing is drawn on a thumbnail without a host, but its video is known.
-                        if (sideThumbnail != null) {
-                            cards.add(sideThumbnail);
-                            cardIds.add(videoId);
+                        if (sideImage != null) {
+                            Rect duration = FeedViewCountPatch.findThumbnailFrame(root).duration();
+                            if (duration == null || !Rect.intersects(duration, sideImage)) {
+                                duration = FeedViewCountPatch.estimateDurationBadge(root, sideImage, null);
+                            }
+                            sideFrame = new FeedViewCountPatch.ThumbnailFrame(duration, sideImage, false);
                         }
+                        cards.add(sideImage == null ? sideThumbnail : root);
+                        cardIds.add(videoId);
                     } else {
                         // The cards of a row can be inside hosts around all of them, such as in the tabs of a channel.
                         ViewGroup row = root;
@@ -1963,7 +1991,7 @@ public final class FeedVideoCardsPatch {
                                 textRects.add(textRect);
                             }
                             List<Rect> images = new ArrayList<>();
-                            for (ElementHostsPatch.DrawnImage image : ElementHostsPatch.getDrawnImages(host)) {
+                            for (RenderNextElementsPatch.DrawnImage image : RenderNextElementsPatch.getDrawnImages(host)) {
                                 images.add(new Rect(image.bounds()));
                             }
                             if (host instanceof ViewGroup group) {
@@ -2089,7 +2117,7 @@ public final class FeedVideoCardsPatch {
                             if (shortsCards.remove(previous)) {
                                 FeedViewCountPatch.onCardLaidOut(previous, null, null);
                             }
-                            FeedViewCountPatch.onRowThumbnailLaidOut(previous, null);
+                            FeedViewCountPatch.onRowThumbnailLaidOut(previous, null, null);
                         }
                     }
                 }
@@ -2118,9 +2146,9 @@ public final class FeedVideoCardsPatch {
                     if (shortsCards.remove(card)) {
                         FeedViewCountPatch.onCardLaidOut(card, null, null);
                     }
-                    FeedEngagementCountsPatch.onCardLaidOut(card, PLAYLIST.equals(cardId) ? null : cardId, null);
-                    if (card == sideThumbnail) {
-                        FeedViewCountPatch.onRowThumbnailLaidOut(card, PLAYLIST.equals(cardId) ? null : cardId);
+                    FeedEngagementCountsPatch.onCardLaidOut(card, PLAYLIST.equals(cardId) ? null : cardId, sideFrame);
+                    if (card == sideThumbnail || sideFrame != null) {
+                        FeedViewCountPatch.onRowThumbnailLaidOut(card, PLAYLIST.equals(cardId) ? null : cardId, sideFrame);
                     }
                 }
                 // Not the video of a card with the thumbnail beside the texts.
@@ -2163,6 +2191,29 @@ public final class FeedVideoCardsPatch {
     };
 
     /**
+     * @return A hash of all that a check of the card uses and that a scroll can change: what is drawn on the card,
+     *         and if the top and the bottom of the card, and of the cards inside it, are shown.
+     */
+    private static int getShownContentHash(ViewGroup root) {
+        int hash = 31 * ElementHostsPatch.getDrawnContentHash(root) + getShownEdges(root);
+        List<WeakReference<ViewGroup>> cards = innerCards.get(root);
+        if (cards != null) {
+            for (WeakReference<ViewGroup> cardRef : cards) {
+                ViewGroup card = cardRef.get();
+                hash = 31 * hash + (card == null ? 0 : getShownEdges(card));
+            }
+        }
+        return hash;
+    }
+
+    private static int getShownEdges(ViewGroup card) {
+        if (!card.getLocalVisibleRect(visibleRect)) {
+            return 0;
+        }
+        return 1 + (visibleRect.top > 0 ? 1 : 0) + (visibleRect.bottom < card.getHeight() ? 2 : 0);
+    }
+
+    /**
      * Checks the cards that are partly shown when the list scrolls, before the frame is drawn,
      * so what is drawn on a card that enters the list is shown as soon as it's drawn by Litho.
      */
@@ -2170,12 +2221,26 @@ public final class FeedVideoCardsPatch {
         if (scrollChecks.isEmpty()) {
             return;
         }
+        boolean changed = false;
         for (ViewGroup root : scrollChecks.toArray(new ViewGroup[0])) {
-            if (root != null) {
+            if (root == null || !root.isAttachedToWindow()) {
+                continue;
+            }
+            // Most scroll steps only move the card, and a check of the same content finds the same.
+            // Unless the last check asked for a retry, such as for a video whose element is not parsed yet.
+            final Integer hash = getShownContentHash(root);
+            final Integer checkedHash = scrollCheckHashes.put(root, hash);
+            if (checkedHash == null) {
+                root.addOnAttachStateChangeListener(scrollCheckDetachListener);
+            }
+            if (!hash.equals(checkedHash) || retries.containsKey(root)) {
                 rootsToUpdate.put(root, Boolean.TRUE);
+                changed = true;
             }
         }
-        updateRootsRunnable.run();
+        if (changed) {
+            updateRootsRunnable.run();
+        }
     };
 
     /**

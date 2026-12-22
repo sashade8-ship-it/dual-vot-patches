@@ -335,7 +335,7 @@ Export folder: %s"</string>
     <string name="morphe_loop_video_range_invalid_time">Invalid time range</string>
     <string name="morphe_loop_video_range_dialog_title">Loop range</string>
     <string name="morphe_loop_video_range_hint_end">[hh:]mm:ss (empty = video end)</string>
-    <string name="morphe_loop_video_range_hint_start">[hh:]mm:ss</string>
+    <string name="morphe_loop_video_range_hint_start">[hh:]mm:ss (empty = video start)</string>
     <string name="morphe_loop_video_range_label_end">End</string>
     <string name="morphe_loop_video_range_label_start">Start</string>
 
@@ -1582,6 +1582,7 @@ Settings → Playback (or Autoplay) → Autoplay next video"</string>
     <string name="morphe_hide_comments_menu_button_summary">Hides the 3-dot menu button of each comment</string>
     <string name="morphe_hide_comments_none_yet_title">Hide \'No comments yet\' preview</string>
     <string name="morphe_hide_comments_preview_comment_title">Hide preview comment</string>
+    <string name="morphe_hide_comments_preview_comment_summary">Hides the preview comment, or the box to write a comment, displayed on the comments button</string>
     <string name="morphe_hide_comments_preview_comment_cards_title">Hide preview comment cards</string>
     <string name="morphe_hide_comments_preview_comment_cards_summary">Hides the sliding cards and page indicator displayed on the comments button</string>
     <string name="morphe_hide_comments_section_title">Hide comments section</string>
@@ -2367,7 +2368,7 @@ The list is downloaded from GitHub and videos are filtered on your device"</stri
     <string name="morphe_video_action_bar_layout_entry_4">Classic Two-Rows</string>
     <string name="morphe_video_action_bar_layout_user_dialog_message">Limitation: Classic layouts revert to old style \'More videos\' overlay</string>
     <string name="morphe_show_full_video_title_title">Show full video title</string>
-    <string name="morphe_show_full_video_title_summary">Shows long video titles below the player on two lines instead of one</string>
+    <string name="morphe_show_full_video_title_summary">Shows long video titles below the player on as many lines as they need</string>
 
     <!-- misc.gms.accountCredentialsInvalidTextPatch -->
     <string name="microg_offline_account_login_error">If you recently changed your account login details, then uninstall and reinstall MicroG</string>

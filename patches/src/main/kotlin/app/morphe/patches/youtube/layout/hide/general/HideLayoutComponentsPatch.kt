@@ -57,6 +57,7 @@ import app.morphe.patches.youtube.layout.hide.updatescreen.hideUpdateScreenPatch
 import app.morphe.patches.youtube.misc.engagement.engagementPanelHookPatch
 import app.morphe.patches.youtube.misc.litho.filter.lithoFilterPatch
 import app.morphe.patches.youtube.misc.litho.rendernext.hookRenderNextSpannableString
+import app.morphe.patches.youtube.misc.litho.rendernext.hookRenderNextTouch
 import app.morphe.patches.youtube.misc.litho.rendernext.renderNextHookPatch
 import app.morphe.patches.youtube.misc.litho.node.treeNodeElementHookPatch
 import app.morphe.patches.youtube.misc.navigation.addBrowseIdHook
@@ -234,6 +235,7 @@ val hideLayoutComponentsPatch = patch(
             SwitchPreference("morphe_hide_comments_filter_bar_options", summary = true),
             SwitchPreference("morphe_hide_comments_gifs_and_images", summary = true),
             SwitchPreference("morphe_hide_comments_none_yet"),
+            SwitchPreference("morphe_hide_comments_preview_comment", summary = true),
             SwitchPreference("morphe_hide_comments_preview_comment_cards", summary = true),
             SwitchPreference("morphe_hide_comments_topics", summary = true),
             SwitchPreference("morphe_hide_comments_visit_the_community_section")
@@ -880,6 +882,10 @@ val hideLayoutComponentsPatch = patch(
 
         hookElement("$COMMENTS_FILTER->onCommentsLoaded")
 
+        // The title of the carousel scrolls its pages while the preview comment is hidden.
+        // Litho uses the touch listener of the view.
+        hookRenderNextTouch("$COMMENTS_FILTER->onRenderNextTouch(Landroid/view/ViewGroup;Landroid/view/MotionEvent;)Z")
+
         // endregion
 
         // region hide comments info button
@@ -1086,6 +1092,65 @@ val hideLayoutComponentsPatch = patch(
                         "invoke-static { v$textViewRegister }, $LAYOUT_COMPONENTS_FILTER->modifyPlaylistVideoMetadata(Landroid/widget/TextView;)V"
                     )
                 }
+            }
+        }
+
+        // The videos of some lists, such as the watch history, are native views.
+        CompactVideoViewCountFingerprint.let {
+            it.method.apply {
+                val index = it.instructionMatches.last().index
+                val viewCountRegister = getInstruction<FiveRegisterInstruction>(index).registerC
+
+                addInstructionsAtControlFlowLabel(
+                    index,
+                    """
+                        invoke-static { v$viewCountRegister }, $LAYOUT_COMPONENTS_FILTER->hideCompactVideoViewCount(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                        move-result-object v$viewCountRegister
+                    """
+                )
+            }
+        }
+
+        HistoryVideoViewCountFingerprint.let {
+            it.method.apply {
+                val concatIndex = it.instructionMatches.last().index
+                val textsRegister = getInstruction<FiveRegisterInstruction>(concatIndex).registerC
+
+                replaceInstruction(
+                    concatIndex,
+                    "invoke-static { v$textsRegister }, $LAYOUT_COMPONENTS_FILTER->concatHistoryVideoText([Ljava/lang/CharSequence;)Ljava/lang/CharSequence;"
+                )
+
+                val viewCountRegister = getInstruction<OneRegisterInstruction>(
+                    it.instructionMatches[3].index
+                ).registerA
+
+                // The view count is the whole text of a video without an upload time.
+                addInstructionsAtControlFlowLabel(
+                    it.instructionMatches.first().index,
+                    """
+                        invoke-static { v$viewCountRegister }, $LAYOUT_COMPONENTS_FILTER->hideCompactVideoViewCount(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                        move-result-object v$viewCountRegister
+                    """
+                )
+            }
+        }
+
+        // The videos of the playlist panel of the player are native views.
+        getPlaylistPanelVideoInfoSetTextFingerprint(
+            PlaylistPanelVideoInfoConstructorFingerprint.instructionMatches.last().fieldReference
+        ).let {
+            it.method.apply {
+                val index = it.instructionMatches.last().index
+                val textRegister = getInstruction<FiveRegisterInstruction>(index).registerD
+
+                addInstructions(
+                    index,
+                    """
+                        invoke-static { v$textRegister }, $LAYOUT_COMPONENTS_FILTER->modifyPlaylistVideoMetadata(Ljava/lang/CharSequence;)Ljava/lang/CharSequence;
+                        move-result-object v$textRegister
+                    """
+                )
             }
         }
 

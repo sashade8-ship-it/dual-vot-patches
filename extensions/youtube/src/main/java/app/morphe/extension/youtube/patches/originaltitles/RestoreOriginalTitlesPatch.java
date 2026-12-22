@@ -62,8 +62,8 @@ import app.morphe.extension.shared.ByteTrieSearch;
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.StringRef;
 import app.morphe.extension.shared.Utils;
-import app.morphe.extension.shared.patches.ElementHostsPatch;
 import app.morphe.extension.shared.patches.LithoRelayoutPatch;
+import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 import app.morphe.extension.shared.patches.components.ContextInterface;
 import app.morphe.extension.shared.requests.NetworkReconnect;
 import app.morphe.extension.shared.utils.ActivityLifecycleAdapter;
@@ -896,7 +896,7 @@ public final class RestoreOriginalTitlesPatch {
             if (component != null && component.indexOf('|') >= 0) {
                 component = component.substring(0, component.indexOf('|'));
             }
-            return ElementHostsPatch.isRenderNextContext(contextInterface)
+            return RenderNextElementsPatch.isRenderNextContext(contextInterface)
                     ? renderNextText(component, text)
                     : restoreText(component, text);
         } catch (Exception ex) {
@@ -981,6 +981,14 @@ public final class RestoreOriginalTitlesPatch {
         if (markerStart < 0 && DeArrowTitleIcon.isShown(trimmedText)) {
             // The title was replaced when the element was parsed.
             return titleText(translatedText, translatedText.toString(), null);
+        }
+        if (videoIds == null && component != null && component.startsWith(DESCRIPTION_PANEL_TITLE_IDENTIFIER)) {
+            // The element does not include the video id. If its text is the title that the watch page shows,
+            // it's replaced as the title of the watch page, even if no request verified it.
+            String watchVideoId = openedVideoId;
+            if (watchVideoId != null && trimmedText.equals(layoutTitles.get(watchVideoId))) {
+                videoIds = Collections.singleton(watchVideoId);
+            }
         }
 
         String videoId = null;

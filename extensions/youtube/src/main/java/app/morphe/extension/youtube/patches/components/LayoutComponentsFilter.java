@@ -45,7 +45,7 @@ import app.morphe.extension.shared.ResourceType;
 import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.StringTrieSearch;
 import app.morphe.extension.shared.Utils;
-import app.morphe.extension.shared.patches.ElementHostsPatch;
+import app.morphe.extension.shared.patches.RenderNextElementsPatch;
 import app.morphe.extension.shared.patches.components.BufferAsciiStrings;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroup;
 import app.morphe.extension.shared.patches.components.ByteArrayFilterGroupList;
@@ -1328,13 +1328,13 @@ public final class LayoutComponentsFilter extends Filter {
             if (isCommunityPostHidden(contextInterface)) {
                 return true;
             }
-            return ElementHostsPatch.isRenderNextContext(contextInterface)
+            return RenderNextElementsPatch.isRenderNextContext(contextInterface)
                     && (Settings.HIDE_POST_COMMENTS_PREVIEW.get() || Settings.HIDE_POST_DISLIKE_BUTTON.get())
                     && !isCommunityPostPage();
         }
 
         if (matchedGroup == communityPostsNew) {
-            if (ElementHostsPatch.isRenderNextContext(contextInterface)) {
+            if (RenderNextElementsPatch.isRenderNextContext(contextInterface)) {
                 // RenderNext only has the root, whose buffer is the whole element. The element is then
                 // drawn with Litho, and hidden there if a community post setting applies to where it is shown.
                 return !isCommunityPostPage()
@@ -1351,7 +1351,7 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == communityPostsShelf) {
-            if (ElementHostsPatch.isRenderNextContext(contextInterface)) {
+            if (RenderNextElementsPatch.isRenderNextContext(contextInterface)) {
                 // RenderNext only has the root, whose buffer is the whole shelf. The element is then
                 // drawn with Litho, and hidden there.
                 return Settings.HIDE_COMMUNITY_POSTS_HOME.get()
@@ -1399,7 +1399,7 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == libraryItem) {
-            if (ElementHostsPatch.isRenderNextContext(contextInterface)) {
+            if (RenderNextElementsPatch.isRenderNextContext(contextInterface)) {
                 // RenderNext only has the root, whose buffer is the whole element. The element is then
                 // drawn with Litho, and hidden there only in the Library tab.
                 return libraryItemGroupList.check(buffer).isFiltered();
@@ -1430,7 +1430,7 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == liveStream) {
-            if (ElementHostsPatch.isRenderNextContext(contextInterface)) {
+            if (RenderNextElementsPatch.isRenderNextContext(contextInterface)) {
                 // RenderNext only has the root, whose buffer is the whole element. The element is then
                 // drawn with Litho, and hidden there.
                 return liveStreamBuffer.check(buffer).isFiltered();
@@ -1441,7 +1441,7 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == membersOnlyShelfHeader) {
-            if (ElementHostsPatch.isRenderNextContext(contextInterface)) {
+            if (RenderNextElementsPatch.isRenderNextContext(contextInterface)) {
                 // RenderNext only has the root, whose buffer is the whole element. The element is then
                 // drawn with Litho, and hidden there.
                 return membersOnlyShelfHeaderBuffer.check(buffer).isFiltered();
@@ -1451,7 +1451,7 @@ public final class LayoutComponentsFilter extends Filter {
         }
 
         if (matchedGroup == membersOnlyVideo) {
-            if (ElementHostsPatch.isRenderNextContext(contextInterface)) {
+            if (RenderNextElementsPatch.isRenderNextContext(contextInterface)) {
                 // RenderNext only has the root, whose buffer is the whole element. The element is then
                 // drawn with Litho, and its first container is hidden below.
                 return hasMembersOnlyBadge(buffer);
@@ -2887,7 +2887,7 @@ public final class LayoutComponentsFilter extends Filter {
             final boolean hideViewCount = Settings.HIDE_VIEW_COUNT.get();
             final boolean hideUploadTime = Settings.HIDE_UPLOAD_TIME.get();
             if ((!sanitizeVideoSubtitle && !hideViewCount && !hideUploadTime) || text == null
-                    || !ElementHostsPatch.isRenderNextContext(contextInterface)) {
+                    || !RenderNextElementsPatch.isRenderNextContext(contextInterface)) {
                 return text;
             }
 
@@ -3050,28 +3050,67 @@ public final class LayoutComponentsFilter extends Filter {
     /**
      * Injection point.
      * <p>
+     * The view count of a video of a list of native views, such as the watch history.
+     * Without it, the app shows only the upload time, or no text if the video has none.
+     */
+    @Nullable
+    public static CharSequence hideCompactVideoViewCount(@Nullable CharSequence viewCount) {
+        return Settings.HIDE_VIEW_COUNT.get() ? null : viewCount;
+    }
+
+    /**
+     * Injection point.
+     *
+     * @param texts Upload time, delimiter, and view count of a video of the watch history.
+     *              The view count is null if {@link #hideCompactVideoViewCount(CharSequence)} hides it.
+     */
+    public static CharSequence concatHistoryVideoText(CharSequence[] texts) {
+        return texts[2] == null ? texts[0] : TextUtils.concat(texts);
+    }
+
+    /**
+     * Injection point.
+     * <p>
      * The metadata of the videos of a playlist, such as "1M views • 2 years ago",
      * which 20.51 and lower show in a text view of its own.
      */
     public static void modifyPlaylistVideoMetadata(@Nullable TextView view) {
+        if (view == null) {
+            return;
+        }
+
+        CharSequence text = view.getText();
+        CharSequence replacement = modifyPlaylistVideoMetadata(text);
+        if (replacement != text) {
+            view.setText(replacement);
+        }
+    }
+
+    /**
+     * Injection point.
+     * <p>
+     * The metadata of the videos of the playlist panel of the player, such as "1M" and "2y ago".
+     */
+    @Nullable
+    public static CharSequence modifyPlaylistVideoMetadata(@Nullable CharSequence text) {
         try {
             final boolean hideViewCount = Settings.HIDE_VIEW_COUNT.get();
             final boolean hideUploadTime = Settings.HIDE_UPLOAD_TIME.get();
-            if ((!hideViewCount && !hideUploadTime) || view == null) {
-                return;
+            if ((!hideViewCount && !hideUploadTime) || text == null) {
+                return text;
             }
 
-            CharSequence text = view.getText();
             int[] sections = getDelimitedSubtitleSections(text);
             if (sections == null || sections[0] != 0) {
-                return;
+                return text;
             }
 
             SpannableStringBuilder builder = removeSubtitleSections(text, sections, hideViewCount, hideUploadTime);
             Logger.printDebug(() -> "Replacing playlist video metadata: " + text + " with: " + builder);
-            view.setText(builder);
+            return builder;
         } catch (Exception ex) {
             Logger.printException(() -> "modifyPlaylistVideoMetadata failure", ex);
+            return text;
         }
     }
 
