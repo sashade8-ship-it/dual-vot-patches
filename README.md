@@ -143,7 +143,7 @@ All modifications made by Morphe, along with their dates, can be found in the Gi
 #### Patches list
 
 <!-- PATCHES_START -->
-> **[v2.7.0-dualvot.8.6.0](https://github.com/sashade8-ship-it/dual-vot-patches/releases/tag/v2.7.0-dualvot.8.6.0)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;329 patches total
+> **[v2.7.0-dualvot.8.6.1](https://github.com/sashade8-ship-it/dual-vot-patches/releases/tag/v2.7.0-dualvot.8.6.1)**&nbsp;&nbsp;•&nbsp;&nbsp;`main`&nbsp;&nbsp;•&nbsp;&nbsp;329 patches total
 <details>
 <summary>📦 YouTube Music&nbsp;&nbsp;•&nbsp;&nbsp;78 patches</summary>
 <br>

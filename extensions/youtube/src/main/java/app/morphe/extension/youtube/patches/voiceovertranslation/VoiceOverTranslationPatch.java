@@ -342,6 +342,11 @@ public class VoiceOverTranslationPatch {
         return sessionEnabled;
     }
 
+    /** @return True when the session has loaded state for this video. */
+    public static boolean isLoadedForVideo(@Nullable String videoId) {
+        return videoId != null && !videoId.isEmpty() && videoId.equals(currentVideoId);
+    }
+
     /**
      * Explicitly enables the session and synchronizes it with the video that is
      * currently visible. This is idempotent, unlike flipping a persisted flag.
