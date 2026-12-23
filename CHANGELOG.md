@@ -1,3 +1,11 @@
+## 2.8.0-dev.1-dualvot.8.6.1 (2026-12-23)
+
+### Fixes
+
+* Resume the Google/other voice-over translation when the same video is reopened
+  after leaving the player. The player button stays active, but the translation
+  now reloads its transcript and speaks again instead of staying silent.
+
 ## 2.8.0-dev.1-dualvot.8.6.0 (2026-12-22)
 
 ### Automated Morphe update
