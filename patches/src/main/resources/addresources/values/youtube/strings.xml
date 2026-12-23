@@ -768,6 +768,9 @@ To fix this, turn on \'Spoof video streams\' and change the \'Default client\' t
     <!-- 'Home' should be translated using the same localized wording YouTube displays for the tab. -->
     <string name="morphe_hide_home_button_title">Hide Home button</string>
     <!-- 'You' should be translated using the same localized wording YouTube displays for the tab. -->
+    <string name="morphe_you_button">You</string>
+    <string name="morphe_move_you_button_to_toolbar_title">Move You button to toolbar</string>
+    <string name="morphe_move_you_button_to_toolbar_summary">Shows the You button in the toolbar instead of the navigation bar</string>
     <string name="morphe_hide_you_button_title">Hide You button</string>
     <string name="morphe_hide_you_button_user_dialog_message">"This hides the \'You\' button, which is used to access Settings.
 
@@ -902,8 +905,8 @@ To access Settings, enable the Settings button via:
 
     <!-- layout.captions.captionsPatch -->
     <string name="morphe_captions_screen_title">Captions</string>
-    <string name="morphe_captions_enabled_title">Use Morphe captions</string>
-    <string name="morphe_captions_enabled_summary">Turn off to use YouTube’s built-in captions and transcript controls. Your settings are saved</string>
+    <string name="morphe_captions_enabled_title">Enable Morphe caption features</string>
+    <string name="morphe_captions_enabled_summary">Turn off to disable all caption features added by Morphe</string>
     <string name="morphe_captions_advanced_title">Advanced</string>
     <string name="morphe_captions_advanced_summary">Cookie and transcript options</string>
     <string name="morphe_captions_languages_title">Language and translation</string>
@@ -1068,6 +1071,8 @@ Discovery sends the video ID, not YouTube cookies or account credentials. Captio
     <!-- layout.captions.copyTranscriptPatch -->
     <string name="morphe_captions_in_pip_title">Captions in picture-in-picture</string>
     <string name="morphe_captions_in_miniplayer_title">Captions in miniplayer</string>
+    <string name="morphe_hide_captions_on_fullscreen_drag_title">Hide captions on fullscreen drag</string>
+    <string name="morphe_hide_captions_on_fullscreen_drag_summary">Pull down slightly in fullscreen to hide captions until you release</string>
     <string name="morphe_captions_about_export_title">Transcript export</string>
     <string name="morphe_captions_about_export_summary">"Enable Copy transcript under Advanced, then open the video’s transcript panel. Copy puts text on the clipboard; Export saves TXT, SRT or WebVTT using the Android document picker.
 
@@ -1334,6 +1339,10 @@ Changes include:
     <string name="morphe_queue_type_entry_2">Native queue</string>
     <string name="morphe_queue_type_entry_3">Morphe queue</string>
     <string name="morphe_queue_type_entry_4">Morphe queue client side</string>
+
+    <!-- layout.font.restoreOldYouTubeFontPatch -->
+    <string name="morphe_restore_old_youtube_font_title">Restore old YouTube font</string>
+    <string name="morphe_restore_old_youtube_font_summary">Uses the previous YouTube font instead of the new YouTube Marquee font</string>
 
     <!-- layout.formfactor.changeFormFactorPatch -->
     <string name="morphe_change_form_factor_title">Device layout</string>

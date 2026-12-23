@@ -386,6 +386,24 @@ public final class YouTubeGlassNavigationBar {
     }
 
     /**
+     * Called from {@link FixPagePaddingPatch}. The pages are laid out behind the bar.
+     *
+     * @return The full height of the bar with the room below the buttons, also while the app hides the bar,
+     *         or zero if it is not known yet or the bar is a navigation rail along the side.
+     */
+    static int getPageRoom() {
+        if (!ENABLED) return 0;
+
+        View pivotBar = currentPivotBar.get();
+        final int base = baseHeight;
+        if (pivotBar == null || base <= 0
+                || (pivotBar.getWidth() > 0 && pivotBar.getWidth() <= 2 * base)) {
+            return 0;
+        }
+        return Math.max(0, base + pivotBar.getPaddingBottom() + heightDelta);
+    }
+
+    /**
      * Injection point helper.
      * <p>
      * The room below the buttons is the room the app leaves for the system navigation buttons.
@@ -545,16 +563,6 @@ public final class YouTubeGlassNavigationBar {
         }
     }
 
-    private static void restoreButtonBackgrounds() {
-        for (Map.Entry<View, Drawable> entry : appButtonBackgrounds.entrySet()) {
-            View button = entry.getKey();
-            if (button.getBackground() instanceof GlassCapsuleDrawable.ButtonRipple) {
-                button.setBackground(entry.getValue());
-            }
-        }
-        appButtonBackgrounds.clear();
-    }
-
     static void apply(View bottomBarContainer) {
         View pivotBar = bottomBarContainer.findViewById(PIVOT_BAR);
         if (pivotBar == null || pivotBar == currentPivotBar.get()) return;
@@ -656,7 +664,7 @@ public final class YouTubeGlassNavigationBar {
                             final int selected = buttons.views.indexOf(getSelectedTabView());
                             final int kept = KEEP_SETTINGS_BUTTON
                                     ? buttons.views.indexOf(getTabView(NavigationButton.SETTINGS)) : -1;
-                            final int[] layout = GlassNavigationBarLayout.getButtonsLayout(pivotBar.getWidth(),
+                            int[] layout = GlassNavigationBarLayout.getButtonsLayout(pivotBar.getWidth(),
                                     buttons.views.size(), selected, kept, contentWidth, buttons.minWidth,
                                     WIDTH_PERCENT, BUTTON_SPACING, MARGIN_HORIZONTAL, false);
                             final int shown = layout[0];
@@ -713,7 +721,7 @@ public final class YouTubeGlassNavigationBar {
                     pivotBar.setPadding(appPadding[0], appPadding[1],
                             appPadding[2], pivotBar.getPaddingBottom());
                     GlassNavigationBarLayout.showHiddenButtons(hiddenButtons);
-                    restoreButtonBackgrounds();
+                    GlassCapsuleDrawable.ButtonRipple.restoreBackgrounds(appButtonBackgrounds);
                     heightDelta = 0;
                     capsuleHost.capsuleTop = 0;
                 }

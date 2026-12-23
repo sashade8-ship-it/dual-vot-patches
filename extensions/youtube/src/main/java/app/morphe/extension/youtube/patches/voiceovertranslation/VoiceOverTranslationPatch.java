@@ -32,6 +32,7 @@ import app.morphe.extension.shared.ResourceUtils;
 import app.morphe.extension.shared.Utils;
 import app.morphe.extension.shared.settings.Setting;
 import app.morphe.extension.shared.ui.CustomDialog;
+import app.morphe.extension.shared.utils.ActivityUtils;
 import app.morphe.extension.youtube.patches.PlayerVolumePatch;
 import app.morphe.extension.youtube.patches.VideoInformation;
 import app.morphe.extension.youtube.settings.Settings;
@@ -476,8 +477,8 @@ public class VoiceOverTranslationPatch {
         Utils.verifyOnMainThread();
         if (isLoading) return;
         isLoading = true;
-        final String loadLang = resolveTargetLang();
-        final String loadService = Settings.VOT_TRANSLATION_SERVICE.get();
+        String loadLang = resolveTargetLang();
+        String loadService = Settings.VOT_TRANSLATION_SERVICE.get();
 
         Utils.runOnBackgroundThread(() -> {
             try {
@@ -798,8 +799,8 @@ public class VoiceOverTranslationPatch {
             return;
         }
 
-        final String lang = resolveTargetLang();
-        final String sample = getTestString();
+        String lang = resolveTargetLang();
+        String sample = getTestString();
         byte[] cached = TTSCache.getPreview(voiceId, lang, sample);
         if (cached != null) {
             PlayerVolumePatch.setDuckMultiplier(Settings.VOT_ORIGINAL_AUDIO_VOLUME.get() / 100.0f);
@@ -870,7 +871,7 @@ public class VoiceOverTranslationPatch {
         httpErrorDialogShownThisVideo = true;
         Utils.runOnMainThread(() -> {
             Activity activity = Utils.getActivity();
-            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+            if (!ActivityUtils.isActive(activity)) return;
             showHttpErrorDialog(activity, statusCode);
         });
     }
@@ -881,7 +882,7 @@ public class VoiceOverTranslationPatch {
         if (TranscriptTranslator.isOpenRouterCreditsError(httpCode, errorBody)) {
             Utils.runOnMainThread(() -> {
                 Activity activity = Utils.getActivity();
-                if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+                if (!ActivityUtils.isActive(activity)) return;
                 showOpenRouterCreditsDialog(activity);
             });
         } else {
@@ -908,11 +909,11 @@ public class VoiceOverTranslationPatch {
         if (httpErrorDialogShownThisVideo) return;
         httpErrorDialogShownThisVideo = true;
         if (TranscriptTranslator.isMyMemoryQuotaError(responseStatus, details)) {
-            final String nextAvailableAt = formatNextAvailableClockTime(
+            String nextAvailableAt = formatNextAvailableClockTime(
                     TranscriptTranslator.parseMyMemoryNextAvailableMinutes(details));
             Utils.runOnMainThread(() -> {
                 Activity activity = Utils.getActivity();
-                if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+                if (!ActivityUtils.isActive(activity)) return;
                 showMyMemoryQuotaDialog(activity, nextAvailableAt);
             });
         } else {

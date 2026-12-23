@@ -187,6 +187,13 @@ public final class RenderNextElementsPatch {
     }
 
     /**
+     * Interface added during patching to the RenderNext paint unit class that draws an animation,
+     * such as the like button of a liked Short.
+     */
+    public interface AnimationPaintUnitInterface {
+    }
+
+    /**
      * Interface added during patching to the RenderNext paint unit class that draws an animated number,
      * such as the like count of the player.
      */
@@ -543,6 +550,13 @@ public final class RenderNextElementsPatch {
      */
     public static boolean isRollingNumber(Object unit) {
         return unit instanceof RollingNumberPaintUnitInterface;
+    }
+
+    /**
+     * @return If the RenderNext paint unit draws an animation, such as the like button of a liked Short.
+     */
+    public static boolean isAnimation(Object unit) {
+        return unit instanceof AnimationPaintUnitInterface;
     }
 
     /**
@@ -941,7 +955,7 @@ public final class RenderNextElementsPatch {
      *         see {@link ElementHostsPatch#getDrawnContentHash(View)}.
      */
     static int getDrawnUnitsHash(PaintUnitsInterface paintUnits) {
-        final int[] hash = {0};
+        int[] hash = {0};
         forEachDrawnUnit(paintUnits, unit -> {
             hash[0] = 31 * hash[0] + System.identityHashCode(unit);
             if (unit instanceof ImagePaintUnitInterface imageUnit) {
