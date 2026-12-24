@@ -50,7 +50,9 @@ import app.morphe.extension.shared.settings.SharedYouTubeSettings;
 import app.morphe.extension.shared.settings.StringSetting;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference;
 import app.morphe.extension.shared.settings.preference.SeekBarPreference.SeekBarConfig;
+import app.morphe.extension.shared.sponsorblock.SegmentPlaybackController.SponsorBlockDuration;
 import app.morphe.extension.shared.spoof.ClientType;
+import app.morphe.extension.shared.spoof.MicroGStreamSpoofingPatch.MicroGStreamSpoofing;
 
 @SuppressWarnings("unused")
 public class Settings extends SharedYouTubeSettings {
@@ -636,6 +638,7 @@ public class Settings extends SharedYouTubeSettings {
     // SponsorBlock
     public static final BooleanSetting SB_ENABLED = new BooleanSetting("morphe_sb_enabled", TRUE);
     public static final BooleanSetting SB_TOAST_ON_SKIP = new BooleanSetting("morphe_sb_toast_on_skip", TRUE, parent(SB_ENABLED));
+    public static final EnumSetting<SponsorBlockDuration> SB_TOAST_ON_SKIP_DURATION = new EnumSetting<>("morphe_sb_toast_on_skip_duration", SponsorBlockDuration.FOUR_SECONDS, parentsAll(SB_ENABLED, SB_TOAST_ON_SKIP));
     public static final BooleanSetting SB_TOAST_ON_CONNECTION_ERROR = new BooleanSetting("morphe_sb_toast_on_connection_error", TRUE, parent(SB_ENABLED));
     public static final BooleanSetting SB_OFFLINE_SEGMENTS = new BooleanSetting("morphe_sb_offline_segments", TRUE, parent(SB_ENABLED));
     public static final StringSetting SB_API_URL = new StringSetting("morphe_sb_api_url", "https://sponsor.ajay.app", parent(SB_ENABLED));
@@ -734,6 +737,7 @@ public class Settings extends SharedYouTubeSettings {
         migrateWordAnimation();
         migrateOldSettingToNew(DEPRECATED_LYRICS_COLOROS_LOCKSCREEN, LYRICS_LYRICINFO_LOCKSCREEN);
         migratePlaybackSpeed();
+        keepCrossfadeStreaming();
         // Each service had its own copy. ListenBrainz is migrated last, so its values win.
         migrateOldSettingToNew(DEPRECATED_LASTFM_NOW_PLAYING, SCROBBLING_NOW_PLAYING);
         migrateOldSettingToNew(DEPRECATED_LASTFM_MIN_SONG_DURATION, SCROBBLING_MIN_SONG_DURATION);
@@ -803,6 +807,18 @@ public class Settings extends SharedYouTubeSettings {
 
         // Must run before any code reads a SegmentCategory setting.
         MusicSponsorBlockConfig.install();
+    }
+
+    /**
+     * Crossfade only works with 'Spoof video streams', so MicroG spoofing does not replace it if crossfade is used.
+     */
+    private static void keepCrossfadeStreaming() {
+        if (MICROG_REPLACED_SPOOF_VIDEO_STREAMS && CROSSFADE_ENABLED.get()
+                && CrossfadeAvailability.clientCanCrossfade(SPOOF_VIDEO_STREAMS_CLIENT_TYPE.get(),
+                        !OAUTH2_REFRESH_TOKEN.get().isEmpty())) {
+            MICROG_STREAM_SPOOFING.save(MicroGStreamSpoofing.DISABLED);
+            SPOOF_VIDEO_STREAMS.save(true);
+        }
     }
 
     /**
