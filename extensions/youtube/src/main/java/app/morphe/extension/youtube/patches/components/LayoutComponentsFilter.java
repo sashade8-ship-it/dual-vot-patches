@@ -89,6 +89,16 @@ public final class LayoutComponentsFilter extends Filter {
     }
 
     /**
+     * Item of a toolbar, which is a button of the toolbar or an item of its overflow menu.
+     */
+    public interface ToolbarMenuItem {
+        /**
+         * @return The last value of {@link MenuItem#setShowAsAction(int)}.
+         */
+        int patch_getShowAsAction();
+    }
+
+    /**
      * Layout of the buttons below the posts.
      */
     public enum PostButtonsLayout {
@@ -121,7 +131,20 @@ public final class LayoutComponentsFilter extends Filter {
      */
     private static final int BADGE_VIEW_MODEL_FIELD = 1147;
     private static final int[] BADGE_VIEW_MODEL_PATH = {194476615, 7, BADGE_VIEW_MODEL_FIELD};
+    /**
+     * Badge view model anywhere in an element of a single video.
+     */
+    private static final int[] ANY_BADGE_PATH = {BADGE_VIEW_MODEL_FIELD};
     private static final int BADGE_ICON_FIELD = 7;
+    /**
+     * Logging data of a badge, and its visual element type.
+     */
+    private static final int BADGE_LOGGING_FIELD = 4;
+    private static final int BADGE_LOGGING_TYPE_FIELD = 2;
+    /**
+     * Visual element type of the 'Earns commission' badge of the metadata, which has no icon.
+     */
+    private static final long COMMISSION_BADGE_TYPE = 340493;
 
     /**
      * Field numbers of the view models of the buttons, in the protobuf of the elements.
@@ -233,6 +256,11 @@ public final class LayoutComponentsFilter extends Filter {
      * Template of the cards of a newer layout, which have no url of the mix.
      */
     private static final String LOCKUP_TEMPLATE = "lockup.e";
+
+    /**
+     * Template of the videos of playlists, channels and the watch history.
+     */
+    private static final String GRID_VIDEO_TEMPLATE = "grid_video_wrapper.e";
 
     /**
      * Icon of the 'Members only' badge of the videos of channel memberships.
@@ -411,9 +439,9 @@ public final class LayoutComponentsFilter extends Filter {
     private static final List<String> flyoutMenuFilterStrings = Utils.getFilterStrings(Settings.HIDE_FEED_FLYOUT_MENU_FILTER_STRINGS);
 
     /**
-     * Ids of the items the toolbar menu being built has no title for yet. Only used on the main thread.
+     * Ids of the items added to the toolbar menu being built. Only used on the main thread.
      */
-    private static final List<Integer> untitledMenuItemIds = new ArrayList<>();
+    private static final List<Integer> toolbarMenuItemIds = new ArrayList<>();
 
     private static final DiscoveredNames flyoutMenuNames = new DiscoveredNames(Settings.HIDE_FEED_FLYOUT_MENU_FILTER_STRINGS_DISCOVERED);
 
@@ -1036,7 +1064,8 @@ public final class LayoutComponentsFilter extends Filter {
         );
 
         // Labels such as 'Auto-dubbed' and 'Hyped' have an icon. The texts are localized, so the badges
-        // are told apart by their icons. Badges without an icon, such as 'Featured', are not labels.
+        // are told apart by their icons. Badges without an icon, such as 'Featured', are not labels,
+        // except 'Earns commission'.
         // Each prefix is a separate group, as a group only returns the index of its first matched prefix.
         videoLabelFillIconBuffer = new ByteArrayFilterGroup(
                 null,
@@ -1054,10 +1083,12 @@ public final class LayoutComponentsFilter extends Filter {
                 MEMBERS_ONLY_BADGE_ICON
         );
 
-        // Labels such as 'Auto-dubbed' or 'Hyped' in the metadata of the feed cards of a newer A/B test.
+        // Labels such as 'Auto-dubbed' or 'Hyped' in the metadata of the feed cards of a newer A/B test,
+        // and in the metadata of the videos of playlists, channels, the watch history and the 'You' tab.
         videoMetadataLabels = new StringFilterGroup(
                 Settings.HIDE_VIDEO_LABELS,
-                "content_metadata.e"
+                "content_metadata.e",
+                "metadata_content.e"
         );
 
         videoRecommendationLabels = new StringFilterGroup(
@@ -1251,7 +1282,7 @@ public final class LayoutComponentsFilter extends Filter {
      * @return If the badge is a label to hide, and not a badge such as 'Members only' or 'Featured'.
      */
     private boolean isVideoLabelBadge(byte[] buffer) {
-        boolean hasLabelIcon = false;
+        boolean isLabel = false;
 
         // The theme of the badge is before its text and icon in the elements of a newer A/B test,
         // so the icon is read from its field, and is searched before the theme only without the field.
@@ -1260,6 +1291,10 @@ public final class LayoutComponentsFilter extends Filter {
         if (element != null) {
             for (ProtoNode model : ProtoNode.findMessages(element, BADGE_VIEW_MODEL_PATH)) {
                 hasBadgeModel = true;
+                if (isCommissionBadge(model)) {
+                    isLabel = true;
+                    continue;
+                }
                 ProtoNode icon = ProtoNode.field(model.children, BADGE_ICON_FIELD);
                 if (icon == null || !icon.isText()) {
                     continue;
@@ -1268,11 +1303,11 @@ public final class LayoutComponentsFilter extends Filter {
                 if (iconName.startsWith(MEMBERS_ONLY_BADGE_ICON)) {
                     return false;
                 }
-                hasLabelIcon |= Utils.startsWithAny(iconName, "yt_fill_", "yt_outline_");
+                isLabel |= Utils.startsWithAny(iconName, "yt_fill_", "yt_outline_");
             }
         }
         if (hasBadgeModel) {
-            return hasLabelIcon;
+            return isLabel;
         }
 
         FilterGroupResult badge = videoLabelsBuffer.check(buffer);
@@ -1286,13 +1321,13 @@ public final class LayoutComponentsFilter extends Filter {
             }
             if (isInBadge(videoLabelFillIconBuffer, buffer, badgeStart, badgeEnd)
                     || isInBadge(videoLabelOutlineIconBuffer, buffer, badgeStart, badgeEnd)) {
-                hasLabelIcon = true;
+                isLabel = true;
             }
 
             badge = videoLabelsBuffer.check(buffer, badgeEnd);
         }
 
-        return hasLabelIcon;
+        return isLabel;
     }
 
     /**
@@ -2101,59 +2136,55 @@ public final class LayoutComponentsFilter extends Filter {
 
     /**
      * Injection point.
-     * <p>
-     * Hide the items of the toolbar menu, such as the overflow menu of a playlist page.
      *
-     * @param menu                  toolbar menu
-     * @param menuItemId            id of the item just added to the menu
-     * @param menuTitleCharSequence title of the item
+     * @param menuItemId id of the item just added to the toolbar menu
      */
-    public static void hideFlyoutMenu(Menu menu, int menuItemId, @Nullable CharSequence menuTitleCharSequence) {
-        if (menuTitleCharSequence == null || !Settings.HIDE_FEED_FLYOUT_MENU.get()) {
-            return;
-        }
-        if (menuTitleCharSequence.length() == 0) {
-            untitledMenuItemIds.add(menuItemId);
-            return;
-        }
-        flyoutMenuNames.add(menuTitleCharSequence);
-        if (flyoutMenuFilterStrings.isEmpty()) {
-            return;
-        }
-
-        String menuTitleString = menuTitleCharSequence.toString();
-
-        if (isFlyoutMenuFiltered(menuTitleString)) {
-            Logger.printDebug(() -> "Hiding toolbar menu item: " + menuTitleString);
-            menu.removeItem(menuItemId);
+    public static void onToolbarMenuItemAdded(int menuItemId) {
+        if (Settings.HIDE_FEED_FLYOUT_MENU.get()) {
+            toolbarMenuItemIds.add(menuItemId);
         }
     }
 
     /**
      * Injection point.
      * <p>
-     * Some items of the toolbar menu, such as the shuffle and the report items of a playlist page,
-     * are added without a title and get it once all the items are added.
+     * Hide the items of the overflow menu of a toolbar, such as the menu of a playlist page.
+     * The buttons of the toolbar are items of the same menu, but are not items of a flyout menu
+     * (<a href="https://github.com/MorpheApp/morphe-patches/issues/6965">...</a>).
+     * <p>
+     * An item is only known to be a button once all the items are added. Some items, such as the shuffle
+     * and the report items of a playlist page, also have no title before.
      *
      * @param menu toolbar menu with all its items
      */
-    public static void hideUntitledFlyoutMenuItems(Menu menu) {
-        if (untitledMenuItemIds.isEmpty()) {
+    public static void hideToolbarMenuItems(Menu menu) {
+        if (toolbarMenuItemIds.isEmpty()) {
             return;
         }
 
         try {
-            for (int menuItemId : untitledMenuItemIds) {
+            for (int menuItemId : toolbarMenuItemIds) {
                 MenuItem menuItem = menu.findItem(menuItemId);
                 // Items that still have no title only have an icon.
-                if (menuItem != null && !TextUtils.isEmpty(menuItem.getTitle())) {
-                    hideFlyoutMenu(menu, menuItemId, menuItem.getTitle());
+                if (menuItem == null || TextUtils.isEmpty(menuItem.getTitle())) {
+                    continue;
+                }
+                if (menuItem instanceof ToolbarMenuItem toolbarMenuItem && (toolbarMenuItem.patch_getShowAsAction()
+                        & (MenuItem.SHOW_AS_ACTION_ALWAYS | MenuItem.SHOW_AS_ACTION_IF_ROOM)) != 0) {
+                    continue;
+                }
+
+                String menuTitleString = menuItem.getTitle().toString();
+                flyoutMenuNames.add(menuTitleString);
+                if (!flyoutMenuFilterStrings.isEmpty() && isFlyoutMenuFiltered(menuTitleString)) {
+                    Logger.printDebug(() -> "Hiding toolbar menu item: " + menuTitleString);
+                    menu.removeItem(menuItemId);
                 }
             }
         } catch (Exception ex) {
-            Logger.printException(() -> "hideUntitledFlyoutMenuItems failure", ex);
+            Logger.printException(() -> "hideToolbarMenuItems failure", ex);
         } finally {
-            untitledMenuItemIds.clear();
+            toolbarMenuItemIds.clear();
         }
     }
 
@@ -2402,7 +2433,8 @@ public final class LayoutComponentsFilter extends Filter {
     /**
      * Injection point.
      * Removes the labels from the cards (lockup.e), from the videos of the classic layout
-     * (video_lockup_with_attachment.e), such as the search results, and from the Shorts of the Shorts shelf.
+     * (video_lockup_with_attachment.e), such as the search results, from the videos of playlists, channels
+     * and the watch history (grid_video_wrapper.e), and from the Shorts of the Shorts shelf.
      * When RenderNext draws these elements, the labels are not parts of their own that the filters can hide.
      * The same labels are hidden as when the elements are drawn with Litho.
      */
@@ -2415,7 +2447,8 @@ public final class LayoutComponentsFilter extends Filter {
             String elementText = FeedVideoCardsPatch.getElementText(bytes);
             final boolean isLockup = elementText.contains(LOCKUP_TEMPLATE)
                     || elementText.contains(VIDEO_LOCKUP_TEMPLATE);
-            if (!isLockup && !elementText.contains(SHORTS_CELL_TEMPLATE)) {
+            final boolean isGridVideo = !isLockup && elementText.contains(GRID_VIDEO_TEMPLATE);
+            if (!isLockup && !isGridVideo && !elementText.contains(SHORTS_CELL_TEMPLATE)) {
                 return bytes;
             }
 
@@ -2425,12 +2458,14 @@ public final class LayoutComponentsFilter extends Filter {
             }
 
             boolean modified = false;
-            if (isLockup) {
-                // Only labels with an icon. Badges without an icon, such as 'Featured', are not labels.
-                for (ProtoNode badge : ProtoNode.findMessages(element, CARD_METADATA_BADGE_PATH)) {
+            if (isLockup || isGridVideo) {
+                // Only labels with an icon, and 'Earns commission'.
+                // Other badges without an icon, such as 'Featured', are not labels.
+                for (ProtoNode badge : ProtoNode.findMessages(element,
+                        isGridVideo ? ANY_BADGE_PATH : CARD_METADATA_BADGE_PATH)) {
                     String icon = badgeIcon(badge);
-                    if (icon == null || isMembersOnlyBadge(icon)
-                            || !Utils.startsWithAny(icon, "yt_fill_", "yt_outline_")) {
+                    if (!isCommissionBadge(badge) && (icon == null || isMembersOnlyBadge(icon)
+                            || !Utils.startsWithAny(icon, "yt_fill_", "yt_outline_"))) {
                         continue;
                     }
                     ProtoNode row = removeBadge(badge);
@@ -2478,6 +2513,13 @@ public final class LayoutComponentsFilter extends Filter {
     private static String badgeIcon(ProtoNode badge) {
         ProtoNode icon = ProtoNode.field(badge.children, BADGE_ICON_FIELD);
         return icon != null && icon.isText() ? icon.getText() : null;
+    }
+
+    private static boolean isCommissionBadge(ProtoNode badge) {
+        ProtoNode logging = ProtoNode.field(badge.children, BADGE_LOGGING_FIELD);
+        ProtoNode type = logging == null ? null : ProtoNode.field(logging.children, BADGE_LOGGING_TYPE_FIELD);
+        Long value = type == null ? null : type.getVarint();
+        return value != null && value == COMMISSION_BADGE_TYPE;
     }
 
     private static boolean isMembersOnlyBadge(@Nullable String icon) {

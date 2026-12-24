@@ -31,6 +31,7 @@ import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.patches.ElementHostsPatch.DrawnText;
 import app.morphe.extension.shared.patches.components.ContextInterface;
 
@@ -134,6 +135,13 @@ public final class RenderNextElementsPatch {
          */
         @Nullable
         String patch_getElementKeyPath();
+    }
+
+    /**
+     * Interface added during patching to the class of the parsed messages, such as a parsed element.
+     */
+    public interface ParsedMessageInterface {
+        byte[] patch_encode();
     }
 
     /**
@@ -256,6 +264,21 @@ public final class RenderNextElementsPatch {
      */
     public static void setProcessorElement(Object processor, byte[] element) {
         processorElements.put(processor, element);
+    }
+
+    /**
+     * Injection point.
+     * Same as {@link #setProcessorElement(Object, byte[])}, for an element that is already parsed,
+     * such as an item of a horizontal shelf.
+     */
+    public static void setProcessorParsedElement(Object processor, Object element) {
+        try {
+            if (element instanceof ParsedMessageInterface message) {
+                setProcessorElement(processor, message.patch_encode());
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "setProcessorParsedElement failure", ex);
+        }
     }
 
     /**
@@ -395,13 +418,20 @@ public final class RenderNextElementsPatch {
 
     /**
      * @return The identifier of an element, such as video_metadata.eml-fe, which is the start of the first text
-     *         with a template name, such as video_metadata.eml-fe|e9138002c0b28eb4. Null if none is found.
+     *         with a template name, such as video_metadata.eml-fe|e9138002c0b28eb4, or lockup.e-w|a8d3a40ddfa892c1
+     *         of a newer A/B test. Null if none is found.
      */
     @Nullable
     static String findElementIdentifier(byte[] element) {
         for (int index = indexOfTemplateExtension(element, 0); index >= 0;
              index = indexOfTemplateExtension(element, index + 1)) {
             int end = index + TEMPLATE_EXTENSION.length;
+            if (end + 1 < element.length && element[end] == 'm' && element[end + 1] == 'l') {
+                end += 2;
+            } else if (end < element.length && element[end] != '-' && element[end] != '|') {
+                // Another text, such as a file name.
+                continue;
+            }
             while (end < element.length && isIdentifierChar(element[end])) {
                 end++;
             }
@@ -434,7 +464,10 @@ public final class RenderNextElementsPatch {
         return null;
     }
 
-    private static final byte[] TEMPLATE_EXTENSION = ".eml".getBytes(StandardCharsets.US_ASCII);
+    /**
+     * Start of the extension of the template names, which is ".eml", or ".e" in a newer A/B test.
+     */
+    private static final byte[] TEMPLATE_EXTENSION = ".e".getBytes(StandardCharsets.US_ASCII);
 
     private static int indexOfTemplateExtension(byte[] bytes, int from) {
         outer:

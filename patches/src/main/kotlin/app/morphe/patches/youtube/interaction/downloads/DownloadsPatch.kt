@@ -15,6 +15,7 @@ package app.morphe.patches.youtube.interaction.downloads
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.InstructionFilter
+import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.patch.PatchException
@@ -27,6 +28,7 @@ import app.morphe.patcher.util.cloneMutable
 import app.morphe.patcher.util.cloneParameters
 import app.morphe.patcher.util.getReference
 import app.morphe.patcher.util.numberOfParameterRegistersLogical
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.registersUsed
 import app.morphe.patches.shared.misc.downloads.EXTENSION_FORMAT_STREAM_INTERFACE
 import app.morphe.patches.shared.misc.downloads.EXTENSION_STREAMING_DATA_INTERFACE
@@ -48,6 +50,8 @@ import app.morphe.patches.youtube.layout.flyout.flyoutPatch
 import app.morphe.patches.youtube.layout.player.icons.copyPlayerIconStyles
 import app.morphe.patches.youtube.misc.auth.authHookPatch
 import app.morphe.patches.youtube.misc.commandrouter.commandRouterHookPatch
+import app.morphe.patches.youtube.misc.navigation.addBrowseIdHook
+import app.morphe.patches.youtube.misc.navigation.browseIdHookPatch
 import app.morphe.patches.youtube.misc.playercontrols.addPlayerTopButton
 import app.morphe.patches.youtube.misc.playercontrols.playerTopButtonsPatch
 import app.morphe.patches.youtube.misc.playservice.versionCheckPatch
@@ -62,10 +66,8 @@ import app.morphe.util.copyResources
 import app.morphe.util.findInstructionIndicesReversedOrThrow
 import app.morphe.util.setExtensionIsPatchIncluded
 import com.android.tools.smali.dexlib2.AccessFlags
-import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -133,6 +135,9 @@ internal const val EXTENSION_IN_APP_DOWNLOADS_CLASS = "Lapp/morphe/extension/you
 private const val EXTENSION_STREAM_SELECTOR_INTERFACE =
     $$"Lapp/morphe/extension/youtube/patches/InAppDownloadsPatch$DownloadStreamSelector;"
 
+private const val EXTENSION_PLAYLISTS_CHECK_INTERFACE =
+    $$"Lapp/morphe/extension/youtube/patches/InAppDownloadsPatch$PlaylistsCheck;"
+
 private const val EXTENSION_SPOOF_CLASS = "Lapp/morphe/extension/shared/spoof/SpoofVideoStreamsPatch;"
 
 private const val EXTENSION_SHORTS_DOWNLOAD_BUTTON =
@@ -159,6 +164,7 @@ val downloadsPatch = patch(
         elementProtoParserHookPatch,
         flyoutPatch,
         commandRouterHookPatch,
+        browseIdHookPatch,
         versionCheckPatch
     )
 
@@ -199,26 +205,7 @@ val downloadsPatch = patch(
         )
 
         // Unlock the qualities of the playlist, so the quality picker offers the same qualities as a video download.
-        // The called method is changed, as the Download button Premium accounts get from the server calls it as well,
-        // without the endpoint. The renderer is the second parameter, after the playlist ID.
-        SaveOfflinePlaylistCallFingerprint.instructionMatches.first().getMethodCalled().apply {
-            val offlineabilityType = parameterTypes[1].toString()
-
-            addInstructions(
-                0,
-                """
-                    invoke-static { p2 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->unlockOfflineability(Ljava/lang/Object;)[B
-                    move-result-object v0
-                    if-eqz v0, :keep_offlineability
-
-                    ${parseProtoWithRegistry(offlineabilityType, "v0", "v1", "v2")}
-                    check-cast v0, $offlineabilityType
-                    move-object/from16 p2, v0
-                    :keep_offlineability
-                    nop
-                """
-            )
-        }
+        SaveOfflinePlaylistCallFingerprint.instructionMatches.first().getMethodCalled().unlockOfflineabilityParameter()
 
         // Saving a playlist that is already saved does nothing, so videos added to the playlist since were not saved.
         AddOfflinePlaylistActionFingerprint.let {
@@ -303,6 +290,31 @@ val downloadsPatch = patch(
             }
         }
 
+        // The app only looks for videos that were added to saved playlists outside the app after an interval
+        // of the server, which can be hours. Also look for them when the app or a playlist page is opened.
+        CheckOfflinePlaylistsNowFingerprint.matchAll().forEach {
+            it.classDef.addPatchInterface(
+                EXTENSION_PLAYLISTS_CHECK_INTERFACE,
+                "patch_checkPlaylistsNow",
+                it.method
+            )
+        }
+        ScheduleOfflinePlaylistsCheckFingerprint.matchAll().forEach {
+            it.method.addInstruction(
+                0,
+                "invoke-static/range { p0 .. p1 }, " +
+                        "$EXTENSION_IN_APP_DOWNLOADS_CLASS->setPlaylistsCheck(Ljava/lang/Object;Ljava/lang/String;)V"
+            )
+        }
+        SyncOfflinePlaylistsCheckFingerprint.method.addInstructions(
+            0,
+            """
+                invoke-static/range { p3 .. p3 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->syncAllPlaylists(Z)Z
+                move-result p3
+            """
+        )
+        addBrowseIdHook("$EXTENSION_IN_APP_DOWNLOADS_CLASS->onBrowsePageShown(Ljava/lang/String;)V")
+
         // Add the Download button to the playlist page headers, which only Premium accounts get.
         hookElement("$EXTENSION_IN_APP_DOWNLOADS_CLASS->addPlaylistDownloadButton")
 
@@ -330,7 +342,7 @@ val downloadsPatch = patch(
         }
 
         // Unlock the qualities of the video, and save the video instead of showing the Premium upsell.
-        SaveOfflineVideoCallFingerprint.unlockOfflineabilityArgument("patch_unlockVideoOfflineability")
+        SaveOfflineVideoCallFingerprint.instructionMatches.first().getMethodCalled().unlockOfflineabilityParameter()
 
         // Save the video instead of showing the Premium upsell of the offline upsell endpoint.
         OfflineUpsellResponseFingerprint.let {
@@ -569,45 +581,27 @@ val downloadsPatch = patch(
 }
 
 /**
- * Unlocks the qualities of the offlineability renderer passed to the save call of this fingerprint,
- * which saves a video and shows its quality picker. The renderer is the second argument, after the
- * video ID. The call is changed instead of the called method, which can be an interface method.
+ * Unlocks the qualities of the offlineability renderer of this method, which saves a video or a playlist
+ * and shows its quality picker. The renderer is the second parameter, after the video or playlist ID.
+ * The method is changed instead of one call of it, as not every download goes through the same call:
+ * the endpoint of a video has one call for a video ID and one for an entity key, and the Download button
+ * Premium accounts get for a playlist does not use the endpoint.
  */
-private fun Fingerprint.unlockOfflineabilityArgument(methodName: String) {
-    val saveCall = instructionMatches.first()
-    val offlineabilityType = saveCall.methodReference.parameterTypes[1].toString()
-    val unlockMethod = classDef.addMethod(
-        name = methodName,
-        accessFlags = listOf(AccessFlags.PRIVATE, AccessFlags.STATIC),
-        returnType = offlineabilityType,
-        parameters = listOf(offlineabilityType),
-        smali = """
-            invoke-static { p0 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->unlockOfflineability(Ljava/lang/Object;)[B
+private fun MutableMethod.unlockOfflineabilityParameter() {
+    val offlineabilityType = parameterTypes[1].toString()
+
+    addInstructions(
+        0,
+        """
+            invoke-static { p2 }, $EXTENSION_IN_APP_DOWNLOADS_CLASS->unlockOfflineability(Ljava/lang/Object;)[B
             move-result-object v0
             if-eqz v0, :keep_offlineability
 
             ${parseProtoWithRegistry(offlineabilityType, "v0", "v1", "v2")}
             check-cast v0, $offlineabilityType
-            return-object v0
-
+            move-object/from16 p2, v0
             :keep_offlineability
-            return-object p0
-        """
-    )
-
-    val call = saveCall.instruction
-    val isStatic = call.opcode == Opcode.INVOKE_STATIC || call.opcode == Opcode.INVOKE_STATIC_RANGE
-    // The registers of the call are the instance, if any, the ID, then the offlineability renderer.
-    val offlineabilityRegister = when (call) {
-        is RegisterRangeInstruction -> call.startRegister + if (isStatic) 1 else 2
-        is FiveRegisterInstruction -> if (isStatic) call.registerD else call.registerE
-        else -> throw PatchException("Unexpected save call: $call")
-    }
-    method.addInstructionsAtControlFlowLabel(
-        saveCall.index,
-        """
-            invoke-static { v$offlineabilityRegister }, $unlockMethod
-            move-result-object v$offlineabilityRegister
+            nop
         """
     )
 }
