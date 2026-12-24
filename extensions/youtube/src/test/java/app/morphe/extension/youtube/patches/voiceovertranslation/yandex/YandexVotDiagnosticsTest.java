@@ -49,7 +49,7 @@ public class YandexVotDiagnosticsTest {
         assertTrue(markers.contains("phase=audio-request event=exit"));
         assertTrue(markers.contains("phase=source event=selected selectedItag=251 snapshots=4"));
         assertTrue(markers.contains("phase=source event=environment spoofIncluded=true"
-                + " spoofSetting=false spoofEffective=false externalPoTokenSetting=true"
+                + " spoofSetting=false spoofEffective=false spoofAvailable=true"
                 + " snapshots=4"));
         assertTrue(markers.contains("phase=transport event=summary engineHooks=1"
                 + " engineReady=true requestHooks=9"));
