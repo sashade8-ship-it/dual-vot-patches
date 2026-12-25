@@ -31,17 +31,8 @@ import app.morphe.extension.youtube.patches.liquidglass.LiquidGlassEngine.Surfac
 public final class LiquidGlassBadges {
 
     private static final int TINT = 0xFF0B0E14;
-    private static final float FINISH_TINT_ALPHA = 0.36f;
-    /**
-     * The corners of a badge over a video, in parts of its height.
-     */
-    private static final float FINISH_CORNERS = 0.3f;
-    /**
-     * The blur of a badge, in parts of the setting and in dp.
-     */
-    private static final float BLUR_SHARE = 0.9f;
-    private static final float MIN_BLUR_DP = 0.8f;
-    private static final float MAX_BLUR_DP = 8;
+    private static final float BUTTON_BLUR_DP = 0.8f;
+    private static final float BADGE_CONTRAST_TINT = 0.52f;
     /**
      * The tint of a button, in parts of the setting. The background of the app already darkens it.
      */
@@ -102,8 +93,8 @@ public final class LiquidGlassBadges {
                                     Backdrop thumbnail) {
         try {
             PARAMS.setLook(Style.BADGE, bounds.height(), density);
-            PARAMS.frostPx = LiquidGlassEngine.clamp(LiquidGlassSettings.blurDp * BLUR_SHARE,
-                    MIN_BLUR_DP, MAX_BLUR_DP) * density;
+            // Not blurred, as the bent edges cannot be seen in a blurred thumbnail.
+            PARAMS.frostPx = 0;
             final float radius = setGlassBounds(WIDE_BOUNDS, bounds, radii);
             setGlassBounds(WIDE_OWNER_BOUNDS, ownerBounds, radii);
             PARAMS.getArea(WIDE_OWNER_BOUNDS, density, AREA);
@@ -114,6 +105,7 @@ public final class LiquidGlassBadges {
             PARAMS.bottomRadius = radius;
             PARAMS.isDark = true;
             PARAMS.badgeMode = true;
+            PARAMS.contrastTint = BADGE_CONTRAST_TINT;
             PARAMS.tintColor = TINT;
             // The white text of the badge stays easy to read over bright thumbnails.
             PARAMS.tintAlpha = LiquidGlassEngine.clamp(
@@ -161,7 +153,7 @@ public final class LiquidGlassBadges {
         if (radii[0] != radii[2] || radii[4] != radii[6]) return false;
 
         PARAMS.setLook(Style.BUTTON, bounds.height(), density);
-        PARAMS.frostPx = MIN_BLUR_DP * density;
+        PARAMS.frostPx = BUTTON_BLUR_DP * density;
         PARAMS.getArea(bounds, density, AREA);
         PARAMS.topRadius = radii[0];
         PARAMS.bottomRadius = radii[4];
@@ -186,19 +178,5 @@ public final class LiquidGlassBadges {
         }
         LiquidGlassEngine.drawFinish(canvas, bounds, radius, true, false,
                 LiquidGlassSettings.glossPercent / 100f * Style.BUTTON.gloss(), 1, opacity, density);
-    }
-
-    /**
-     * Draws the tint, the highlight at the top and the rim over a badge whose background is already drawn,
-     * such as the window blur over the video of the inline player. The canvas is clipped to the badge.
-     */
-    public static void drawBadgeFinish(Canvas canvas, RectF bounds, float[] radii, int alpha, float density) {
-        setGlassBounds(WIDE_BOUNDS, bounds, radii);
-        final float radius = bounds.height() * FINISH_CORNERS;
-        final float opacity = alpha / 255f;
-        TINT_PAINT.setColor(LiquidGlassEngine.withAlpha(TINT, FINISH_TINT_ALPHA * opacity));
-        canvas.drawRoundRect(WIDE_BOUNDS, radius, radius, TINT_PAINT);
-        LiquidGlassEngine.drawFinish(canvas, WIDE_BOUNDS, radius, true, true,
-                LiquidGlassSettings.glossPercent / 100f * Style.BADGE.gloss(), 1, opacity, density);
     }
 }

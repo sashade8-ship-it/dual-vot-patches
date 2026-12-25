@@ -15,6 +15,8 @@ import android.os.Build;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextUtils;
+import android.util.LruCache;
+import android.util.Size;
 import android.view.View;
 import android.view.ViewGroup;
 
@@ -24,9 +26,12 @@ import androidx.annotation.RequiresApi;
 import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -152,6 +157,11 @@ public final class RenderNextElementsPatch {
          * Measures the node again, and resizes its element if the size changed.
          */
         void patch_relayoutNode(int nodeId);
+
+        /**
+         * Goes on with the animation of the size of the element, if it did not end.
+         */
+        void patch_resumeAnimation();
     }
 
     /**
@@ -229,17 +239,44 @@ public final class RenderNextElementsPatch {
     }
 
     /**
-     * The size of a root view that must not grow, see {@link #relayoutText(View, Object)}.
-     *
-     * @param element The element that the root view drew.
+     * The size that a root view measured an element with.
      */
-    private record RootSize(@Nullable byte[] element, int width, int height) {
+    private record ElementSize(byte[] element, int width, int height) {
     }
 
     /**
-     * The sizes of the root views whose text over an image was measured again. Used only on the main thread.
+     * The sizes of the elements that the node tree processors draw. Used only on the main thread.
      */
-    private static final Map<View, RootSize> relayoutRootSizes = new WeakHashMap<>();
+    private static final Map<Object, ElementSize> measuredSizes = new WeakHashMap<>();
+
+    /**
+     * The sizes that the elements whose text over an image was measured again had before,
+     * see {@link #relayoutText(View, Object)}. By the hash of the element, as the lists keep the size of
+     * an element, and use it again when they show the element with another processor and root view.
+     * Used only on the main thread.
+     */
+    private static final LruCache<Integer, ElementSize> relayoutSizes = new LruCache<>(200);
+
+    /**
+     * The first height of a Short is at least this many times its height. Not another number of lines of its title.
+     */
+    private static final float MIN_UNSETTLED_HEIGHT = 1.25f;
+
+    /**
+     * The start of the identifier of a Short in a grid of Shorts.
+     */
+    private static final String SHORTS_CELL_IDENTIFIER = "shorts_video_cell.e";
+
+    /**
+     * The sizes RenderNext first measured the Shorts of a grid with, mapped to the height it measured them with again,
+     * see {@link #onShortHeightSettled(Size, int)}. Used only on the main thread.
+     */
+    private static final Map<Size, Integer> settledShortHeights = new HashMap<>();
+
+    /**
+     * The root views of the Shorts of the grids. Used only on the main thread.
+     */
+    private static final Set<View> shortRootViews = Collections.newSetFromMap(new WeakHashMap<>());
 
     /**
      * The element that each RenderNext node tree processor draws, as the list passed it to the processor.
@@ -310,6 +347,24 @@ public final class RenderNextElementsPatch {
      */
     public static void setProcessorRootView(Object processor, View rootView) {
         rootViewProcessors.put(rootView, new WeakReference<>(processor));
+    }
+
+    /**
+     * Injection point.
+     * Called on the main thread after RenderNext attached a node tree processor to the root view that draws its element.
+     * <p>
+     * RenderNext animates the size of an element if the width of the list changes, such as when exiting fullscreen.
+     * If the element is scrolled out of the list meanwhile, the animation stops, and RenderNext does not always
+     * go on with it when the list shows the element again, which cuts off the element at the height it had then.
+     */
+    public static void onProcessorAttached(Object processor) {
+        try {
+            if (processor instanceof NodeTreeProcessorInterface tree) {
+                tree.patch_resumeAnimation();
+            }
+        } catch (Exception ex) {
+            Logger.printException(() -> "onProcessorAttached failure", ex);
+        }
     }
 
     /**
@@ -681,47 +736,71 @@ public final class RenderNextElementsPatch {
         View root = getRootView(view);
         if (getRootViewProcessor(root) instanceof NodeTreeProcessorInterface tree
                 && unit instanceof PaintUnitInterface paintUnit) {
-            if (!isOverImage(root, view, getBounds(view, unit))) {
-                relayoutRootSizes.remove(root);
-            } else if (!root.isLayoutRequested() && getKeptSize(root) == null) {
-                relayoutRootSizes.put(root, new RootSize(getRootViewElement(root),
-                        root.getMeasuredWidth(), root.getMeasuredHeight()));
+            ElementSize size = measuredSizes.get(tree);
+            byte[] element = processorElements.get(tree);
+            final boolean overImage = isOverImage(root, getBoundsInRoot(root, view, getBounds(view, unit)));
+            // The list can pass the same element again.
+            final boolean measured = size != null && Arrays.equals(size.element, element);
+            if (overImage && measured && getRelayoutSize(element) == null) {
+                relayoutSizes.put(Arrays.hashCode(element), size);
             }
+            Logger.printDebug(() -> "Measuring text again of RenderNext element: " + describeElement(element)
+                    + " size: " + root.getMeasuredWidth() + 'x' + root.getMeasuredHeight()
+                    + " over image: " + overImage + " size known: " + measured);
             tree.patch_relayoutNode(paintUnit.patch_getNodeId());
         }
     }
 
-    /**
-     * @param bounds The bounds of a paint unit, relative to the view that draws it.
-     * @return If the paint unit is drawn within an image of the element.
-     */
-    private static boolean isOverImage(View root, View view, Rect bounds) {
-        while (true) {
-            for (DrawnImage image : getDrawnImages(view)) {
-                if (image.bounds().contains(bounds)) {
-                    return true;
-                }
-            }
-            if (view == root || !(view.getParent() instanceof View parent)) {
-                return false;
-            }
+    private static Rect getBoundsInRoot(View root, View view, Rect bounds) {
+        while (view != root && view.getParent() instanceof View parent) {
             bounds.offset(view.getLeft(), view.getTop());
             view = parent;
         }
+        return bounds;
     }
 
     /**
-     * @return The size that the root view must not be higher than, or null if it can have any height,
-     *         such as when it draws another element now.
+     * The image can be drawn by another view of the element than the text.
+     *
+     * @param bounds Where a paint unit is drawn, relative to the view.
+     * @return If the paint unit is drawn within an image that the view or its child views draw.
+     */
+    private static boolean isOverImage(View view, Rect bounds) {
+        for (DrawnImage image : getDrawnImages(view)) {
+            if (image.bounds().contains(bounds)) {
+                return true;
+            }
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0, count = group.getChildCount(); i < count; i++) {
+                View child = group.getChildAt(i);
+                Rect childBounds = new Rect(bounds);
+                childBounds.offset(-child.getLeft(), -child.getTop());
+                if (isOverImage(child, childBounds)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return The identifier and the hash of the element, which tells the elements of a list apart in the logs.
+     */
+    public static String describeElement(byte[] element) {
+        return findElementIdentifier(element) + '@' + Integer.toHexString(Arrays.hashCode(element));
+    }
+
+    /**
+     * @return The size that the element had before its text was measured again, or null if it was not.
      */
     @Nullable
-    private static RootSize getKeptSize(View root) {
-        RootSize size = relayoutRootSizes.get(root);
-        if (size != null && size.element != getRootViewElement(root)) {
-            relayoutRootSizes.remove(root);
+    private static ElementSize getRelayoutSize(byte[] element) {
+        if (relayoutSizes.size() == 0) {
             return null;
         }
-        return size;
+        ElementSize size = relayoutSizes.get(Arrays.hashCode(element));
+        return size != null && Arrays.equals(size.element, element) ? size : null;
     }
 
     /**
@@ -730,18 +809,67 @@ public final class RenderNextElementsPatch {
      */
     public static void onRootViewMeasured(View root) {
         try {
-            if (relayoutRootSizes.isEmpty()) {
+            Object processor = getRootViewProcessor(root);
+            byte[] element = processor == null ? null : processorElements.get(processor);
+            final int width = root.getMeasuredWidth();
+            final int height = root.getMeasuredHeight();
+            if (element == null || width == 0 || height == 0) {
                 return;
             }
-            RootSize size = getKeptSize(root);
-            final int height = root.getMeasuredHeight();
-            if (size != null && size.width == root.getMeasuredWidth() && height > size.height
+            ElementSize size = getRelayoutSize(element);
+            if (size != null && size.width == width && height > size.height
                     && root instanceof RootViewInterface rootView) {
-                Logger.printDebug(() -> "Kept height of RenderNext element: " + size.height + " instead of: " + height);
+                Logger.printDebug(() -> "Kept height of RenderNext element: " + size.height + " instead of: " + height
+                        + " element: " + describeElement(element));
                 rootView.patch_setMeasuredSize(size.width, size.height);
+                return;
+            }
+            String identifier = findElementIdentifier(element);
+            final boolean isShort = identifier != null && identifier.startsWith(SHORTS_CELL_IDENTIFIER);
+            if (isShort) {
+                shortRootViews.add(root);
+                Integer settledHeight = settledShortHeights.get(new Size(width, height));
+                if (settledHeight != null && root instanceof RootViewInterface rootView) {
+                    Logger.printDebug(() -> "Settled height of RenderNext element: " + settledHeight + " instead of: "
+                            + height + " element: " + describeElement(element));
+                    rootView.patch_setMeasuredSize(width, settledHeight);
+                    return;
+                }
+            }
+            ElementSize measured = measuredSizes.get(processor);
+            if (measured == null || measured.element != element || measured.width != width || measured.height != height) {
+                if (measured != null && measured.width == width && measured.height != height
+                        && Arrays.equals(measured.element, element)) {
+                    Logger.printDebug(() -> "Height of RenderNext element changed from: " + measured.height
+                            + " to: " + height + " element: " + describeElement(element));
+                    if (isShort && measured.height > height * MIN_UNSETTLED_HEIGHT) {
+                        onShortHeightSettled(new Size(width, measured.height), height);
+                    }
+                }
+                measuredSizes.put(processor, new ElementSize(element, width, height));
             }
         } catch (Exception ex) {
             Logger.printException(() -> "onRootViewMeasured failure", ex);
+        }
+    }
+
+    /**
+     * RenderNext first adds the position of the title over the thumbnail to the height of a Short, and measures
+     * the Short again a moment later without it. Sometimes it does not measure it again, which leaves an empty
+     * space below the row of the Short. All Shorts of a grid have the same size, so the height
+     * of the Shorts that were measured again is used for the others.
+     */
+    private static void onShortHeightSettled(Size unsettled, int height) {
+        if (settledShortHeights.put(unsettled, height) != null) {
+            return;
+        }
+        for (View shortRoot : shortRootViews) {
+            if (shortRoot != null && shortRoot.isAttachedToWindow()
+                    && shortRoot.getMeasuredWidth() == unsettled.getWidth()
+                    && shortRoot.getMeasuredHeight() == unsettled.getHeight()) {
+                // Not during the layout that measures the Shorts.
+                shortRoot.post(shortRoot::requestLayout);
+            }
         }
     }
 

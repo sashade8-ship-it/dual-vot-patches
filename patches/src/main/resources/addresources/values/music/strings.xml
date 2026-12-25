@@ -154,6 +154,8 @@ Second \"item\" text"</string>
     <!-- 'Download' should be translated using the same localized wording YouTube displays for the menu. -->
     <string name="morphe_external_downloader_menu_title">Use external downloader for Download menu</string>
     <string name="morphe_external_downloader_menu_summary">The Download option of menus opens your external downloader instead</string>
+    <string name="morphe_download_force_1080p_title">Force 1080p download</string>
+    <string name="morphe_download_force_1080p_summary">Saves 1080p downloads even if YouTube Music picks a lower quality, if this device can decode them</string>
     <string name="morphe_download_force_4k_summary">Saves 1440p and 4K downloads even if YouTube Music decides this device cannot play them</string>
     <string name="morphe_music_sync_in_app_downloads_title">Show downloaded songs</string>
     <string name="morphe_music_sync_in_app_downloads_summary">Song menus show Downloaded for downloaded songs, and Download asks to remove a downloaded song</string>
@@ -689,6 +691,10 @@ To keep it working during background playback, set the battery usage of YouTube 
     <string name="morphe_discord_rpc_hide_when_paused_summary">Remove the track from your profile while playback is paused</string>
     <string name="morphe_music_discord_rpc_metadata_cleanup_title">Clean up metadata</string>
     <string name="morphe_music_discord_rpc_metadata_cleanup_summary">Remove clutter such as \"Official Video\", \"Remastered\" and \"- Topic\"</string>
+    <string name="morphe_discord_rpc_animated_artwork_title">Show animated artwork</string>
+    <string name="morphe_discord_rpc_animated_artwork_summary">"Show the animated artwork of the song if Animated artwork is turned on, or a short animated preview if a video is playing
+
+Requires logging in with your Discord account"</string>
     <string name="morphe_discord_rpc_show_album_title">Show album name</string>
     <string name="morphe_discord_rpc_show_album_summary">Show the album name with the artwork</string>
     <string name="morphe_discord_rpc_show_buttons_summary">Show a button that opens the track in YouTube Music</string>
