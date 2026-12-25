@@ -1,0 +1,32 @@
+name: Temporary dev alignment fix
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.UPSTREAM_SYNC_TOKEN }}
+
+      - name: Apply tested patch
+        run: |
+          base64 -d .github/scripts/tmp_dev_align.b64 > /tmp/dev-align.patch
+          git apply /tmp/dev-align.patch
+
+      - name: Test and push
+        run: |
+          python3 .github/scripts/test_sync_upstream.py
+          git config user.name "dual-vot-updater[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add AUTOMATION.md .github/scripts/test_sync_upstream.py .github/workflows/upstream_sync.yml .github/workflows/upstream_sync_channel.yml
+          git commit -m "fix: pull dev up right after a stable update"
+          git push origin HEAD:main
