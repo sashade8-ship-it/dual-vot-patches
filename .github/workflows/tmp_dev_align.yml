@@ -20,6 +20,7 @@ jobs:
       - name: Apply tested patch
         run: |
           base64 -d .github/scripts/tmp_dev_align.b64 > /tmp/dev-align.patch
+          python3 -c "from pathlib import Path; p = Path('/tmp/dev-align.patch'); data = bytearray(p.read_bytes()); assert data[2226] == 0x20; data[2226] = ord('('); p.write_bytes(data)"
           git apply /tmp/dev-align.patch
 
       - name: Test and push
