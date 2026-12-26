@@ -41,11 +41,10 @@ final class LiquidGlassTabLens extends TranslucentDrawable {
 
     private static final long HOLD_MS = 110;
     /**
-     * How far outside the search button and the capsule a touch still counts.
+     * How far outside the search button a touch still counts.
      */
     private static final float SEARCH_PRESS_ROOM_DP = 6;
     private static final float SEARCH_HOLD_ROOM_DP = 16;
-    private static final float RELEASE_ROOM_DP = 40;
 
     private static final float MAX_WIDTH_DP = 96;
     private static final float MAX_WIDTH_FRACTION = 0.34f;
@@ -210,8 +209,9 @@ final class LiquidGlassTabLens extends TranslucentDrawable {
                 }
                 if (dragging) {
                     View button = hovered;
-                    if (button != null && contains(glass.capsule, x, y, RELEASE_ROOM_DP * density)) {
-                        // After this touch is over.
+                    if (button != null) {
+                        // After this touch is over. The lens follows a finger that left the bar, so the button
+                        // under the lens is opened wherever the finger is.
                         button.post(button::performClick);
                     }
                     MotionEvent taken = takeFromBar(event);
@@ -503,7 +503,7 @@ final class LiquidGlassTabLens extends TranslucentDrawable {
             // so the optical droplet refracts clean icons instead of a raw un-tinted page cutout.
             backdrop.drawColor(LiquidGlassEngine.withAlpha(
                     isDark ? LiquidGlassCapsule.TINT_DARK : LiquidGlassCapsule.TINT_LIGHT,
-                    isDark ? 0.48f : 0.68f));
+                    (isDark ? 0.48f : 0.68f) * LiquidGlassSettings.getReadabilityTint()));
             ViewGroup group = LiquidGlassCapsule.getButtons(touchedBar);
             if (LiquidGlassEngine.SUPPORTED && group != null) GlassBackdrop.drawLive(backdrop, group, null);
         });
@@ -525,7 +525,7 @@ final class LiquidGlassTabLens extends TranslucentDrawable {
         params.lensMode = true;
         params.isDark = isDark;
         params.tintColor = isDark ? TINT_DARK : TINT_LIGHT;
-        params.tintAlpha = isDark ? 0.09f : 0.05f;
+        params.tintAlpha = (isDark ? 0.09f : 0.05f) * LiquidGlassSettings.getReadabilityTint();
         params.shiftPx = 19.0f * density;
         params.dispPx = 3.2f * density;
         params.frostPx = 0f;
